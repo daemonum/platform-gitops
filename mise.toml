@@ -1,0 +1,5 @@
+[tools]
+talosctl = "1.13.5"
+sops = "3.9.4"
+yq = "4.45.1"
+kubectl = "1.36.2"
