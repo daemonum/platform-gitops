@@ -6,6 +6,7 @@ auto: off
 
 ---
 # Assign static IPv4 address and default gateway to the aliased physical NIC (net0)
+apiVersion: v1alpha1
 kind: LinkConfig
 name: net0
 up: true

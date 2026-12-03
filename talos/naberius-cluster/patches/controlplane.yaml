@@ -1,16 +1,19 @@
-# Bind floating VIP to the physical NIC and configure API Server TLS SANs & admission control
-machine:
-  network:
-    interfaces:
-      - deviceSelector:
-          physical: true
-        vip:
-          ip: ${CLUSTER_VIP}
-cluster:
-  apiServer:
-    certSANs:
-      - ${CLUSTER_VIP}
-      - api.${CLUSTER_DOMAIN}
-    # Disable default PodSecurity admission restrictions for privileged storage/network pods
-    admissionControl:
-      $patch: delete
+# Bind floating Layer-2 VIP to the aliased physical NIC (net0) for HA API access
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: ${CLUSTER_VIP}
+link: net0
+
+---
+# Add VIP and custom DNS domain to Kubernetes API Server TLS certificate SANs
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+certExtraSANs:
+  - ${CLUSTER_VIP}
+  - api.${CLUSTER_DOMAIN}
+
+---
+# Disable default PodSecurity admission restrictions for privileged storage/network pods
+apiVersion: v1alpha1
+kind: KubeAdmissionControlConfig
+$patch: delete
