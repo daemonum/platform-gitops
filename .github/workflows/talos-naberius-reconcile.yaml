@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "talos/naberius-cluster/**"
+      - ".secrets.sops.json"
       - ".github/actions/render-talos-config/**"
       - ".github/workflows/talos-naberius-reconcile.yaml"
   workflow_dispatch:
@@ -21,23 +22,30 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Setup CLI Tools (sops)
+        uses: jdx/mise-action@v2
+
+      - name: Pre-Flight Check - Skip if Cluster is Not Bootstrapped Yet
+        id: check
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          sops exec-env .secrets.sops.json '
+            if nc -z -w 2 "$CLUSTER_VIP" 6443 2>/dev/null; then
+              echo "Cluster API is live at $CLUSTER_VIP:6443. Proceeding with reconcile."
+              echo "ready=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Cluster is not bootstrapped yet ($CLUSTER_VIP:6443 unreachable). Skipping reconcile."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+            fi
+          '
+
       - name: Render & Validate Reproducible Configs
+        if: steps.check.outputs.ready == 'true'
         uses: ./.github/actions/render-talos-config
         with:
           sops_age_key: ${{ secrets.SOPS_AGE_KEY }}
           work_dir: ${{ env.WORK_DIR }}
-
-      - name: Check if Cluster is Bootstrapped
-        id: check
-        run: |
-          export TALOSCONFIG="$WORK_DIR/talosconfig"
-          FIRST_CP_IP=$(yq '.nodes[] | select(.role == "controlplane") | .ip' "$WORK_DIR/nodes.yaml" | head -n 1)
-          if talosctl --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP" version --short &> /dev/null; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Cluster is not bootstrapped yet. Skipping mTLS reconcile."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Apply Declarative Configs via mTLS (--mode=auto)
         if: steps.check.outputs.ready == 'true'
