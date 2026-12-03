@@ -22,12 +22,3 @@ kind: SysctlConfig
 params:
   fs.inotify.max_user_instances: "8192"
   fs.inotify.max_user_watches: "1048576"
-
----
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/installer/${TALOS_SCHEMATIC_ID}:${TALOS_VERSION}
-provisioning:
-  diskSelector:
-    match: disk.dev_path == "/dev/vda"

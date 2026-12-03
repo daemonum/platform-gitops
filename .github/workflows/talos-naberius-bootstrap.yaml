@@ -56,9 +56,11 @@ jobs:
             sleep 5
           done
 
-          sleep 10
-          echo "Running one-time talosctl bootstrap on $FIRST_CP_IP..."
-          talosctl bootstrap --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP"
+          echo "Node $FIRST_CP_IP is reachable. Waiting for etcd service to become ready for bootstrap..."
+          until talosctl bootstrap --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP"; do
+            echo "Bootstrap not ready yet, retrying in 5s..."
+            sleep 5
+          done
 
           echo "Waiting for Kubernetes API at $VIP:6443 to come online..."
           until nc -z -w 3 "$VIP" 6443; do
@@ -69,3 +71,4 @@ jobs:
       - name: Cleanup Secrets & Rendered Configs
         if: always()
         run: rm -rf "$WORK_DIR"
+
