@@ -13,5 +13,4 @@ up: true
 addresses:
   - address: ${WK03_IP}/24
 routes:
-  - destination: 0.0.0.0/0
-    gateway: ${CLUSTER_GATEWAY}
+  - gateway: ${CLUSTER_GATEWAY}

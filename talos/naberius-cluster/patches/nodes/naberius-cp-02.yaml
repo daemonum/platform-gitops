@@ -13,8 +13,7 @@ up: true
 addresses:
   - address: ${CP02_IP}/24
 routes:
-  - destination: 0.0.0.0/0
-    gateway: ${CLUSTER_GATEWAY}
+  - gateway: ${CLUSTER_GATEWAY}
 
 ---
 # Route node and CoreDNS queries through the local gateway first, with Cloudflare fallback
