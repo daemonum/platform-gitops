@@ -1,8 +1,8 @@
-# Bind floating Layer-2 VIP to the aliased physical NIC (net0) for HA API access
+# Bind floating Layer-2 VIP to the aliased physical NIC (ens18) for HA API access
 apiVersion: v1alpha1
 kind: Layer2VIPConfig
 name: ${CLUSTER_VIP}
-link: net0
+link: ens18
 
 ---
 # Add VIP and custom DNS domain to Kubernetes API Server TLS certificate SANs

@@ -5,10 +5,10 @@ hostname: naberius-wk-02
 auto: off
 
 ---
-# Assign static IPv4 address and default gateway to the aliased physical NIC (net0)
+# Assign static IPv4 address and default gateway to the aliased physical NIC (ens18)
 apiVersion: v1alpha1
 kind: LinkConfig
-name: net0
+name: ens18
 up: true
 addresses:
   - address: ${WK02_IP}/24
