@@ -1,0 +1,79 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: infisical
+spec:
+  interval: 10m
+  valuesFrom:
+    - kind: Secret
+      name: infisical-secrets
+      valuesKey: database-password
+      targetPath: postgresql.auth.password
+    - kind: Secret
+      name: infisical-secrets
+      valuesKey: redis-password
+      targetPath: redis.auth.password
+  chart:
+    spec:
+      chart: infisical-standalone
+      version: 1.11.0
+      sourceRef:
+        kind: HelmRepository
+        name: infisical
+  values:
+    infisical:
+      fullnameOverride: infisical
+      kubeSecretRef: infisical-secrets
+      replicaCount: 1
+      image:
+        repository: infisical/infisical
+        tag: v0.165.16
+      podSecurityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containerSecurityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: false
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 1Gi
+    ingress:
+      enabled: false
+      nginx:
+        enabled: false
+    postgresql:
+      enabled: true
+      auth:
+        username: infisical
+        database: infisicalDB
+      primary:
+        persistence:
+          enabled: true
+          size: 8Gi
+          storageClass: longhorn
+    redis:
+      enabled: true
+      architecture: standalone
+      usePassword: true
+      auth:
+        enabled: true
+      master:
+        persistence:
+          enabled: true
+          size: 2Gi
+          storageClass: longhorn

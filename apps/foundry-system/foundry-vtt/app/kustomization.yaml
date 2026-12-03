@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: foundry-system
+resources:
+  - ./oci-repository.yaml
+  - ./external-secret.yaml
+  - ./persistent-volume-claim.yaml
+  - ./network-policy.yaml
+  - ./helm-release.yaml
+configMapGenerator:
+  - name: foundry-vtt-join-style
+    files:
+      - ./patches/10-hide-join-logo.sh
+      - ./patches/20-join-art-panel.sh
+      - ./patches/30-join-logo.sh
+    options:
+      disableNameSuffixHash: true

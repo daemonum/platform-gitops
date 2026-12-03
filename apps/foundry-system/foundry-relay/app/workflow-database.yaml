@@ -1,0 +1,10 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: foundry-mcp-workflows
+spec:
+  name: foundry_mcp
+  owner: foundry_mcp
+  databaseReclaimPolicy: retain
+  cluster:
+    name: foundry-relay-postgres

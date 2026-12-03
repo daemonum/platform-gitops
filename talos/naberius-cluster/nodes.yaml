@@ -1,0 +1,26 @@
+cluster:
+  name: naberius-cluster
+  endpoint: https://${CLUSTER_VIP}:6443
+  vip: ${CLUSTER_VIP}
+  talos_version: ${TALOS_VERSION}
+  kubernetes_version: ${KUBERNETES_VERSION}
+
+nodes:
+  - name: naberius-cp-01
+    ip: ${CP01_IP}
+    role: controlplane
+  - name: naberius-cp-02
+    ip: ${CP02_IP}
+    role: controlplane
+  - name: naberius-cp-03
+    ip: ${CP03_IP}
+    role: controlplane
+  - name: naberius-wk-01
+    ip: ${WK01_IP}
+    role: worker
+  - name: naberius-wk-02
+    ip: ${WK02_IP}
+    role: worker
+  - name: naberius-wk-03
+    ip: ${WK03_IP}
+    role: worker

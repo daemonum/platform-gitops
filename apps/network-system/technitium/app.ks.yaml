@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: technitium
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: network-system
+  path: ./apps/network-system/technitium/app
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+    - name: longhorn
+      namespace: storage-system
+    - name: metallb-config
+      namespace: network-system
+    - name: envoy-gateway
+      namespace: network-system

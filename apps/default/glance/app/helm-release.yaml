@@ -1,0 +1,94 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: glance
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: glance
+
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+
+    controllers:
+      glance:
+        annotations:
+          configmap.reloader.stakater.com/reload: glance-config
+          secret.reloader.stakater.com/reload: glance
+        pod:
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            fsGroup: 1000
+            fsGroupChangePolicy: Always
+        containers:
+          app:
+            image:
+              repository: glanceapp/glance
+              tag: v0.8.6
+            env:
+              TZ: America/Chicago
+              SONARR_URL: http://sonarr.download.svc.cluster.local:8989
+              RADARR_URL: http://radarr.download.svc.cluster.local:7878
+              PROWLARR_URL: http://prowlarr.download.svc.cluster.local:9696
+              SABNZBD_URL: http://sabnzbd.download.svc.cluster.local:8080
+              PROMETHEUS_URL: http://prometheus-operated.monitoring-system.svc.cluster.local:9090
+            envFrom:
+              - secretRef:
+                  name: glance
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: &port 8080
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+
+    route:
+      home:
+        hostnames: ["glance.app.local.daemonum.net"]
+        parentRefs:
+          - name: envoy-local
+            namespace: network-system
+
+    persistence:
+      config:
+        type: configMap
+        name: glance-config
+        globalMounts: [{ path: /app/config/glance.yml, subPath: config.yml }]
+      assets:
+        type: emptyDir
+        globalMounts: [{ path: /app/assets }]
+      tmp:
+        type: emptyDir

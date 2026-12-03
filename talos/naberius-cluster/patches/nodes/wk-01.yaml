@@ -1,0 +1,17 @@
+# Set static hostname and disable automatic hostname assignment
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: naberius-wk-01
+auto: off
+
+---
+# Assign static IPv4 address and default gateway to the aliased physical NIC (net0)
+apiVersion: v1alpha1
+kind: LinkConfig
+name: net0
+up: true
+addresses:
+  - address: ${WK01_IP}/24
+routes:
+  - destination: 0.0.0.0/0
+    gateway: ${CLUSTER_GATEWAY}

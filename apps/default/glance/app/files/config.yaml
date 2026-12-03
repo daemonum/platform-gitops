@@ -1,0 +1,281 @@
+---
+theme:
+  background-color: 240 8 9
+  primary-color: 8 60 60
+  negative-color: 358 65 60
+  contrast-multiplier: 1.1
+
+server:
+  host: 0.0.0.0
+  port: 8080
+
+pages:
+  - name: Apps
+    columns:
+      - size: small
+        widgets:
+          - type: monitor
+            cache: 2m
+            title: Applications
+            sites:
+              - { title: Plex, url: "${PLEX_URL}", icon: "si:plex" }
+              - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net", icon: "si:sonarr" }
+              - { title: Radarr, url: "https://radarr.app.local.daemonum.net", icon: "si:radarr" }
+              - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net", icon: "si:prowlarr" }
+              - { title: Profilarr, url: "https://profilarr.app.local.daemonum.net", icon: "si:profilarr" }
+              - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net", icon: "si:sabnzbd" }
+              - { title: Authentik, url: "https://auth.app.local.daemonum.net", icon: "si:authentik" }
+              - { title: Infisical, url: "https://infisical.app.local.daemonum.net", icon: "si:infisical" }
+              - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net", icon: "si:technitium" }
+              - { title: Flux, url: "https://flux.app.local.daemonum.net", icon: "si:flux" }
+              - { title: Headlamp, url: "https://headlamp.app.local.daemonum.net", icon: "si:kubernetes" }
+              - { title: Grafana, url: "https://grafana.app.local.daemonum.net", icon: "si:grafana" }
+              - { title: Prometheus, url: "https://prometheus.app.local.daemonum.net", icon: "si:prometheus" }
+              - { title: Alertmanager, url: "https://alertmanager.app.local.daemonum.net", icon: "si:prometheus" }
+              - { title: Longhorn, url: "https://longhorn.app.local.daemonum.net", icon: "si:longhorn" }
+              - { title: Hubble, url: "https://hubble.app.local.daemonum.net", icon: "si:cilium" }
+
+          - type: custom-api
+            title: SABnzbd
+            title-url: https://sabnzbd.app.local.daemonum.net
+            cache: 30s
+            url: ${SABNZBD_URL}/api
+            parameters:
+              output: json
+              apikey: ${SABNZBD_API_KEY}
+              mode: queue
+            headers: { Accept: application/json }
+            template: |
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ if eq (.JSON.String "queue.status") "Downloading" }}{{ .JSON.String "queue.speed" }}B/s{{ else }}Paused{{ end }}</div><div class="size-h6">SPEED</div></div>
+                <div><div class="color-highlight size-h3">{{ .JSON.Int "queue.noofslots" }}</div><div class="size-h6">QUEUED</div></div>
+              </div>
+              <div class="text-center margin-top-10 color-subdue">{{ .JSON.String "queue.timeleft" }} remaining · {{ .JSON.Float "queue.mb" | printf "%.1f" }} MB</div>
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Plex — Now Playing
+            title-url: ${PLEX_URL}/web
+            cache: 5s
+            url: ${PLEX_URL}/status/sessions
+            headers:
+              Accept: application/json
+              X-Plex-Token: ${PLEX_TOKEN}
+            template: |
+              {{ $sessions := .JSON.Array "MediaContainer.Metadata" }}
+              {{ if eq (len $sessions) 0 }}
+                <p class="color-subdue">Nothing is playing right now.</p>
+              {{ else }}
+                <div class="flex flex-column gap-10">
+                  {{ range $sessions }}
+                    <div class="flex justify-between align-center">
+                      <div>
+                        <div class="size-h3 color-highlight">{{ if .String "grandparentTitle" }}{{ .String "grandparentTitle" }} — {{ end }}{{ .String "title" }}</div>
+                        <div class="size-h6 color-subdue">{{ .String "User.title" }} · {{ .String "Player.title" }}</div>
+                      </div>
+                      <span class="size-h6">{{ .String "Player.state" }}</span>
+                    </div>
+                  {{ end }}
+                </div>
+              {{ end }}
+
+          - type: split-column
+            widgets:
+              - type: custom-api
+                title: Sonarr
+                title-url: https://sonarr.app.local.daemonum.net
+                cache: 30s
+                url: ${SONARR_URL}/api/v3/series
+                parameters: { apikey: "${SONARR_API_KEY}" }
+                subrequests:
+                  missing:
+                    url: ${SONARR_URL}/api/v3/wanted/missing
+                    parameters: { apikey: "${SONARR_API_KEY}" }
+                  queue:
+                    url: ${SONARR_URL}/api/v3/queue
+                    parameters: { apikey: "${SONARR_API_KEY}" }
+                template: |
+                  <div class="flex justify-between text-center">
+                    <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                    <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                    <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                  </div>
+
+              - type: custom-api
+                title: Radarr
+                title-url: https://radarr.app.local.daemonum.net
+                cache: 30s
+                url: ${RADARR_URL}/api/v3/movie
+                parameters: { apikey: "${RADARR_API_KEY}" }
+                subrequests:
+                  missing:
+                    url: ${RADARR_URL}/api/v3/wanted/missing
+                    parameters: { apikey: "${RADARR_API_KEY}" }
+                  queue:
+                    url: ${RADARR_URL}/api/v3/queue
+                    parameters: { apikey: "${RADARR_API_KEY}" }
+                template: |
+                  <div class="flex justify-between text-center">
+                    <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">MOVIES</div></div>
+                    <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                    <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                  </div>
+
+          - type: custom-api
+            title: Prowlarr Indexers
+            title-url: https://prowlarr.app.local.daemonum.net
+            cache: 1m
+            url: ${PROWLARR_URL}/api/v1/indexer
+            headers:
+              Accept: application/json
+              X-Api-Key: ${PROWLARR_API_KEY}
+            template: |
+              {{ $indexers := .JSON.Array "" }}
+              <div class="flex justify-between text-center margin-bottom-10">
+                <div><div class="color-highlight size-h3">{{ len $indexers }}</div><div class="size-h6">INDEXERS</div></div>
+                <div><div class="color-positive size-h3">{{ len (.JSON.Array "#(enable==true)#") }}</div><div class="size-h6">ENABLED</div></div>
+              </div>
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+                {{ range $indexers }}
+                  <li class="flex justify-between"><span class="color-highlight">{{ .String "name" }}</span><span class="{{ if .Bool "enable" }}color-positive{{ else }}color-negative{{ end }}">{{ if .Bool "enable" }}enabled{{ else }}disabled{{ end }}</span></li>
+                {{ end }}
+              </ul>
+
+      - size: small
+        widgets:
+          - type: bookmarks
+            groups:
+              - title: Media
+                links:
+                  - { title: Plex, url: "${PLEX_URL}/web" }
+                  - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net" }
+                  - { title: Radarr, url: "https://radarr.app.local.daemonum.net" }
+                  - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net" }
+                  - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net" }
+
+          - type: releases
+            cache: 4h
+            repositories: [Sonarr/Sonarr, Radarr/Radarr, Prowlarr/Prowlarr, glanceapp/glance]
+
+  - name: Servers
+    columns:
+      - size: small
+        widgets:
+          - type: custom-api
+            title: Proxmox Summary
+            title-url: ${PROXMOX_URL}
+            cache: 1m
+            url: ${PROXMOX_URL}/api2/json/cluster/resources
+            allow-insecure: true
+            headers:
+              Accept: application/json
+              Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+            template: |
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"node\")#|#(status==\"online\")#") }}/{{ len (.JSON.Array "data.#(type==\"node\")#") }}</div><div class="size-h6">NODES</div></div>
+                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(template==0)#") }}</div><div class="size-h6">VMS</div></div>
+                <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(template==0)#") }}</div><div class="size-h6">LXC</div></div>
+              </div>
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Virtual Servers
+            title-url: ${PROXMOX_URL}
+            cache: 1m
+            url: ${PROXMOX_URL}/api2/json/cluster/resources
+            allow-insecure: true
+            headers:
+              Accept: application/json
+              Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+            template: |
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                {{ range .JSON.Array "data" | sortByString "name" "asc" }}
+                  {{ if and (or (eq (.String "type") "qemu") (eq (.String "type") "lxc")) (eq (.Int "template") 0) }}
+                    {{ $cpu := mul (.Float "cpu") 100 | toInt }}
+                    {{ $memory := 0 }}
+                    {{ if gt (.Float "maxmem") 0.0 }}{{ $memory = mul (div (.Float "mem") (.Float "maxmem")) 100 | toInt }}{{ end }}
+                    <div style="padding: 14px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                      <div class="flex justify-between align-center margin-bottom-10">
+                        <span class="color-highlight size-h3">{{ .String "name" }}</span>
+                        <span class="{{ if eq (.String "status") "running" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                      </div>
+                      <div class="size-h6 color-subdue margin-bottom-10">{{ .String "type" }} · {{ .String "node" }}</div>
+                      <div class="flex justify-between text-center">
+                        <div><div class="color-highlight size-h4">{{ $cpu }}%</div><div class="size-h6">CPU</div></div>
+                        <div><div class="color-highlight size-h4">{{ $memory }}%</div><div class="size-h6">RAM</div></div>
+                        <div><div class="color-highlight size-h4">{{ .Int "maxcpu" }}</div><div class="size-h6">CORES</div></div>
+                      </div>
+                    </div>
+                  {{ end }}
+                {{ end }}
+              </div>
+
+          - type: custom-api
+            title: Kubernetes
+            title-url: https://headlamp.app.local.daemonum.net
+            cache: 30s
+            url: ${PROMETHEUS_URL}/api/v1/query
+            parameters:
+              query: count(kube_node_info)
+            subrequests:
+              ready:
+                url: ${PROMETHEUS_URL}/api/v1/query
+                parameters: { query: 'count(kube_node_status_condition{condition="Ready",status="true"})' }
+              pods:
+                url: ${PROMETHEUS_URL}/api/v1/query
+                parameters: { query: "count(kube_pod_info)" }
+              unhealthy:
+                url: ${PROMETHEUS_URL}/api/v1/query
+                parameters: { query: 'count(kube_pod_status_phase{phase=~"Failed|Unknown"} == 1)' }
+              alerts:
+                url: ${PROMETHEUS_URL}/api/v1/query
+                parameters: { query: 'count(ALERTS{alertstate="firing"})' }
+            template: |
+              <div class="flex justify-between text-center">
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "ready").JSON.String "data.result.0.value.1" }}/{{ .JSON.String "data.result.0.value.1" }}</div><div class="size-h6">NODES READY</div></div>
+                <div><div class="color-highlight size-h3">{{ (.Subrequest "pods").JSON.String "data.result.0.value.1" }}</div><div class="size-h6">PODS</div></div>
+                <div><div class="color-negative size-h3">{{ (.Subrequest "unhealthy").JSON.String "data.result.0.value.1" }}</div><div class="size-h6">UNHEALTHY</div></div>
+                <div><div class="color-negative size-h3">{{ (.Subrequest "alerts").JSON.String "data.result.0.value.1" }}</div><div class="size-h6">ALERTS</div></div>
+              </div>
+
+  - name: News
+    columns:
+      - size: small
+        widgets:
+          - type: calendar
+          - type: weather
+            location: Lombard, Illinois, United States
+            units: imperial
+            hour-format: 12h
+
+      - size: full
+        widgets:
+          - type: search
+            search-engine: duckduckgo
+            autofocus: true
+          - type: hacker-news
+            limit: 15
+            collapse-after: 5
+          - type: rss
+            title: Infrastructure News
+            style: detailed-list
+            limit: 12
+            collapse-after: 4
+            feeds:
+              - { url: "https://kubernetes.io/feed.xml", title: Kubernetes }
+              - { url: "https://www.hashicorp.com/blog/feed.xml", title: HashiCorp }
+              - { url: "https://about.gitlab.com/atom.xml", title: GitLab }
+
+      - size: small
+        widgets:
+          - type: releases
+            cache: 4h
+            repositories: [kubernetes/kubernetes, fluxcd/flux2, siderolabs/talos, cilium/cilium]
+          - type: bookmarks
+            groups:
+              - title: Development
+                links:
+                  - { title: GitLab, url: "https://gitlab.com/daemonum" }
+                  - { title: GitOps, url: "https://gitlab.com/daemonum/platform-gitops" }

@@ -1,0 +1,134 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: foundry-mcp
+spec:
+  interval: 30m
+
+  chartRef:
+    kind: OCIRepository
+    name: foundry-mcp
+
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: foundry-mcp-registry
+      securityContext:
+        fsGroup: 100
+        runAsGroup: 100
+        runAsNonRoot: true
+        runAsUser: 10001
+
+    controllers:
+      foundry-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        replicas: 1
+        containers:
+          app:
+            image:
+              repository: registry.gitlab.com/daemonum/foundry-mcp
+              tag: "31e99de0"
+              pullPolicy: IfNotPresent
+            env:
+              FOUNDRY_WORKFLOW_DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: foundry-mcp-postgres
+                    key: uri
+              FOUNDRY_RELAY_URL: http://foundry-relay.foundry-system.svc.cluster.local:3010
+              FOUNDRY_RELAY_TIMEOUT_SECONDS: "40"
+              FOUNDRY_ASSET_UPLOAD_ENABLED: "true"
+              FOUNDRY_LOCAL_ASSET_MOUNT: /assets
+              FOUNDRY_ASSET_CATEGORY_ROOT: ""
+              FOUNDRY_LOCAL_ASSET_WORLD_ID: a-bedlam-of-cherries-charcoal-and-mint
+              FOUNDRY_ASSET_DELETE_ENABLED: "true"
+              FOUNDRY_MCP_TRANSPORT: streamable-http
+              FOUNDRY_MCP_HOST: 0.0.0.0
+              FOUNDRY_MCP_PORT: &port 8000
+              FOUNDRY_MCP_ALLOWED_HOSTS: '["foundry-mcp.app.local.daemonum.net"]'
+              FOUNDRY_MCP_ALLOWED_ORIGINS: "[]"
+            envFrom:
+              - secretRef:
+                  name: foundry-mcp
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: foundry-mcp.app.local.daemonum.net
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: foundry-mcp.app.local.daemonum.net
+                  initialDelaySeconds: 5
+                  periodSeconds: 10
+                  timeoutSeconds: 10
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 25m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsGroup: 100
+              runAsNonRoot: true
+              runAsUser: 10001
+              capabilities:
+                drop: ["ALL"]
+
+    # Share only the media export with Foundry; no game-data volume access.
+    persistence:
+      postgres-ca:
+        type: secret
+        name: foundry-relay-postgres-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /etc/postgresql
+            readOnly: true
+      assets:
+        type: nfs
+        server: 10.13.40.5
+        path: /mnt/user/assets
+        globalMounts:
+          - path: /assets
+
+    service:
+      app:
+        controller: foundry-mcp
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        hostnames: ["foundry-mcp.app.local.daemonum.net"]
+        parentRefs:
+          - name: envoy-local
+            namespace: network-system

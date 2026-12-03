@@ -1,0 +1,51 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.envoyproxy.io/backend_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: "${APP}-authentik"
+spec:
+  endpoints:
+    - fqdn:
+        hostname: auth.app.local.daemonum.net
+
+        port: 443
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: "${APP}-authentik-tls"
+spec:
+  targetRefs:
+    - group: gateway.envoyproxy.io
+      kind: Backend
+      name: "${APP}-authentik"
+  validation:
+    hostname: auth.app.local.daemonum.net
+    wellKnownCACertificates: System
+
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: "${APP}-oidc"
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: "${APP}"
+  oidc:
+    provider:
+      issuer: https://auth.app.local.daemonum.net/application/o/${APP}/
+      authorizationEndpoint: https://auth.app.local.daemonum.net/application/o/authorize/
+      tokenEndpoint: https://auth.app.local.daemonum.net/application/o/token/
+      backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: "${APP}-authentik"
+          port: 443
+    clientID: "${APP}"
+    clientSecret:
+      name: "${APP}-oidc-secret"
+    redirectURL: "https://${APP}.app.local.daemonum.net/oidc-callback"
+    logoutPath: "/oauth2/logout"

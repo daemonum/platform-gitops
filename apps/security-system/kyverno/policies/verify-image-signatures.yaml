@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/kyverno.io/clusterpolicy_v1.json
+
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-image-signatures
+  annotations:
+    policies.kyverno.io/title: Verify Image Signatures
+    policies.kyverno.io/description: >-
+      Audits first-party images for a valid keyless cosign signature produced
+      by this GitLab group's CI. Enforcement is temporarily disabled while the
+      Foundry MCP private-registry signing workflow is completed.
+spec:
+  validationFailureAction: Audit
+  background: false
+  webhookTimeoutSeconds: 30
+  failurePolicy: Fail
+  rules:
+    - name: verify-first-party-images
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - imageReferences:
+            - "registry.gitlab.com/daemonum/*"
+          mutateDigest: false
+          required: true
+          attestors:
+            - count: 1
+              entries:
+                # GitLab's Sigstore certificate identity is:
+                #   <instance-url>/<project-path>//<ci-config-path>@<ref>
+                #
+                # The DOUBLE SLASH before .gitlab-ci.yml is required. A single
+                # slash silently fails verification, which would reject every
+                # image in the cluster.
+                - keyless:
+                    subject: "https://gitlab.com/daemonum/*//.gitlab-ci.yml@refs/heads/main"
+                    issuer: "https://gitlab.com"
+                    rekor:
+                      url: https://rekor.sigstore.dev

@@ -1,0 +1,16 @@
+# Bind floating VIP to the physical NIC and configure API Server TLS SANs & admission control
+machine:
+  network:
+    interfaces:
+      - deviceSelector:
+          physical: true
+        vip:
+          ip: ${CLUSTER_VIP}
+cluster:
+  apiServer:
+    certSANs:
+      - ${CLUSTER_VIP}
+      - api.${CLUSTER_DOMAIN}
+    # Disable default PodSecurity admission restrictions for privileged storage/network pods
+    admissionControl:
+      $patch: delete

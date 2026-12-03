@@ -1,0 +1,12 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/metallb.io/ipaddresspool_v1beta1.json
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: local-pool
+spec:
+  autoAssign: false
+  addresses:
+    - 10.13.40.35/32 # Technitium DNS
+    - 10.13.40.250/32 # envoy-services
+    - 10.13.40.251/32 # envoy-public; verify LAN reservation before deployment

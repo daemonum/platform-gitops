@@ -1,0 +1,45 @@
+# OS installer image schematic and target system disk (/dev/vda) without wiping existing data
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/installer/${TALOS_SCHEMATIC_ID}:${TALOS_VERSION}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"
+
+# Sync node system clocks via Cloudflare Anycast NTP to prevent etcd clock drift
+---
+apiVersion: v1alpha1
+kind: TimeSyncConfig
+ntp:
+  servers:
+    - time.cloudflare.com
+
+# Raise kernel inotify limits so containerized file watchers do not hit OS caps
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  fs.inotify.max_user_instances: "8192"
+  fs.inotify.max_user_watches: "1048576"
+
+# Disable kube-proxy so Cilium can handle eBPF kube-proxy replacement
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+
+# Strip default Flannel CNI so Cilium can be deployed cleanly post-bootstrap
+---
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/installer/${TALOS_SCHEMATIC_ID}:${TALOS_VERSION}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"

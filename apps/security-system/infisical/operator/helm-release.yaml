@@ -1,0 +1,29 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: infisical-operator
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: secrets-operator
+      version: 0.11.11
+      sourceRef:
+        kind: HelmRepository
+        name: infisical-operator
+  values:
+    hostAPI: http://infisical.security-system.svc.cluster.local:8080/api
+    installCRDs: true
+    controllerManager:
+      podSecurityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      manager:
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
