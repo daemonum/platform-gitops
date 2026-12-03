@@ -1,5 +1,5 @@
 name: Render & Validate Talos Configs
-description: Decrypts SOPS secrets, renders templates safely without touching $patch, and validates Talos configs.
+description: Installs pinned CLI tools via mise, decrypts SOPS secrets, renders templates safely without touching $patch, and validates Talos configs.
 
 inputs:
   sops_age_key:
@@ -13,16 +13,8 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Setup talosctl
-      uses: siderolabs/setup-talosctl@v1
-      with:
-        version: latest
-
-    - name: Setup SOPS
-      uses: devops-infra/action-setup-sops@v1
-
-    - name: Setup yq
-      uses: mikefarah/yq@v4
+    - name: Setup CLI Tools
+      uses: jdx/mise-action@v2
 
     - name: Decrypt Secrets, Render Templates & Validate Configs
       shell: bash
@@ -34,7 +26,7 @@ runs:
         mkdir -p "$WORK_DIR/patches/nodes" "$WORK_DIR/rendered"
         sops -d "$CLUSTER_DIR/secrets.sops.yaml" > "$WORK_DIR/secrets.yaml"
 
-        # Substitute ONLY ${VAR} patterns from .secrets.sops.json (leaves $patch: delete intact, zero sudo needed)
+        # Substitute ONLY ${VAR} patterns from root .secrets.sops.json (leaves $patch: delete intact)
         sops exec-env ".secrets.sops.json" '
           render_file() {
             perl -pe '\''s/\$\{([A-Za-z0-9_]+)\}/exists $ENV{$1} ? $ENV{$1} : $&/ge'\'' "$1" > "$2"
