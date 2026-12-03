@@ -1,0 +1,71 @@
+name: talos-naberius-bootstrap
+
+on:
+  repository_dispatch:
+    types: [vms-provisioned]
+  workflow_dispatch:
+
+jobs:
+  bootstrap:
+    name: Initial Apply & Etcd Bootstrap
+    runs-on: self-hosted
+    env:
+      WORK_DIR: /tmp/talos-boot
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Render & Validate Reproducible Configs
+        uses: ./.github/actions/render-talos-config
+        with:
+          sops_age_key: ${{ secrets.SOPS_AGE_KEY }}
+          work_dir: ${{ env.WORK_DIR }}
+
+      - name: Safeguard - Abort if Cluster is Already Bootstrapped
+        run: |
+          VIP=$(yq '.cluster.vip' "$WORK_DIR/nodes.yaml")
+          if nc -z -w 2 "$VIP" 6443 2>/dev/null; then
+            echo "ERROR: Kubernetes API is already active at $VIP:6443. Aborting bootstrap to protect etcd."
+            exit 1
+          fi
+
+      - name: Push Initial Machine Configs (--insecure)
+        run: |
+          NODE_COUNT=$(yq '.nodes | length' "$WORK_DIR/nodes.yaml")
+          for ((i=0; i<NODE_COUNT; i++)); do
+            NAME=$(yq ".nodes[$i].name" "$WORK_DIR/nodes.yaml")
+            IP=$(yq ".nodes[$i].ip" "$WORK_DIR/nodes.yaml")
+
+            echo "Bootstrapping initial config onto $NAME ($IP)..."
+            talosctl apply-config \
+              --insecure \
+              --nodes "$IP" \
+              --endpoints "$IP" \
+              --file "$WORK_DIR/rendered/${NAME}.yaml"
+          done
+
+      - name: Wait for Reboot & Bootstrap Etcd
+        run: |
+          export TALOSCONFIG="$WORK_DIR/talosconfig"
+          FIRST_CP_IP=$(yq '.nodes[] | select(.role == "controlplane") | .ip' "$WORK_DIR/nodes.yaml" | head -n 1)
+          VIP=$(yq '.cluster.vip' "$WORK_DIR/nodes.yaml")
+
+          echo "Waiting for $FIRST_CP_IP to finish disk install and reboot with mTLS..."
+          until talosctl --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP" version --short &> /dev/null; do
+            sleep 5
+          done
+
+          sleep 10
+          echo "Running one-time talosctl bootstrap on $FIRST_CP_IP..."
+          talosctl bootstrap --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP"
+
+          echo "Waiting for Kubernetes API at $VIP:6443 to come online..."
+          until nc -z -w 3 "$VIP" 6443; do
+            sleep 5
+          done
+          echo "Cluster naberius is live at https://$VIP:6443!"
+
+      - name: Cleanup Secrets & Rendered Configs
+        if: always()
+        run: rm -rf "$WORK_DIR"

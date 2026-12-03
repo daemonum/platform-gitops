@@ -1,0 +1,85 @@
+name: Render & Validate Talos Configs
+description: Decrypts SOPS secrets, renders templates safely without touching $patch, and validates Talos configs.
+
+inputs:
+  sops_age_key:
+    description: Private Age key for SOPS decryption
+    required: true
+  work_dir:
+    description: Temporary working directory for rendered configs
+    required: false
+    default: /tmp/talos-build
+
+runs:
+  using: composite
+  steps:
+    - name: Setup talosctl
+      uses: siderolabs/setup-talosctl@v1
+      with:
+        version: latest
+
+    - name: Setup SOPS
+      uses: devops-infra/action-setup-sops@v1
+
+    - name: Setup yq
+      uses: mikefarah/yq@v4
+
+    - name: Decrypt Secrets, Render Templates & Validate Configs
+      shell: bash
+      env:
+        SOPS_AGE_KEY: ${{ inputs.sops_age_key }}
+        WORK_DIR: ${{ inputs.work_dir }}
+        CLUSTER_DIR: talos/naberius-cluster
+      run: |
+        mkdir -p "$WORK_DIR/patches/nodes" "$WORK_DIR/rendered"
+        sops -d "$CLUSTER_DIR/secrets.sops.yaml" > "$WORK_DIR/secrets.yaml"
+
+        # Substitute ONLY ${VAR} patterns from .secrets.sops.json (leaves $patch: delete intact, zero sudo needed)
+        sops exec-env ".secrets.sops.json" '
+          render_file() {
+            perl -pe '\''s/\$\{([A-Za-z0-9_]+)\}/exists $ENV{$1} ? $ENV{$1} : $&/ge'\'' "$1" > "$2"
+          }
+
+          render_file "$CLUSTER_DIR/nodes.yaml" "$WORK_DIR/nodes.yaml"
+          render_file "$CLUSTER_DIR/patches/common.yaml" "$WORK_DIR/patches/common.yaml"
+          render_file "$CLUSTER_DIR/patches/controlplane.yaml" "$WORK_DIR/patches/controlplane.yaml"
+          render_file "$CLUSTER_DIR/patches/worker.yaml" "$WORK_DIR/patches/worker.yaml"
+
+          for f in "$CLUSTER_DIR"/patches/nodes/*.yaml; do
+            render_file "$f" "$WORK_DIR/patches/nodes/$(basename "$f")"
+          done
+        '
+
+        CLUSTER_NAME=$(yq '.cluster.name' "$WORK_DIR/nodes.yaml")
+        ENDPOINT=$(yq '.cluster.endpoint' "$WORK_DIR/nodes.yaml")
+        TALOS_VER=$(yq '.cluster.talos_version' "$WORK_DIR/nodes.yaml")
+        K8S_VER=$(yq '.cluster.kubernetes_version' "$WORK_DIR/nodes.yaml")
+
+        talosctl gen config "$CLUSTER_NAME" "$ENDPOINT" \
+          --with-secrets "$WORK_DIR/secrets.yaml" \
+          --talos-version "$TALOS_VER" \
+          --kubernetes-version "$K8S_VER" \
+          --output-types talosconfig \
+          --output "$WORK_DIR/talosconfig" \
+          --force
+
+        NODE_COUNT=$(yq '.nodes | length' "$WORK_DIR/nodes.yaml")
+        for ((i=0; i<NODE_COUNT; i++)); do
+          NAME=$(yq ".nodes[$i].name" "$WORK_DIR/nodes.yaml")
+          ROLE=$(yq ".nodes[$i].role" "$WORK_DIR/nodes.yaml")
+          OUT_FILE="$WORK_DIR/rendered/${NAME}.yaml"
+
+          echo "Generating & validating config for $NAME ($ROLE)..."
+          talosctl gen config "$CLUSTER_NAME" "$ENDPOINT" \
+            --with-secrets "$WORK_DIR/secrets.yaml" \
+            --talos-version "$TALOS_VER" \
+            --kubernetes-version "$K8S_VER" \
+            --config-patch @"$WORK_DIR/patches/common.yaml" \
+            --config-patch @"$WORK_DIR/patches/${ROLE}.yaml" \
+            --config-patch @"$WORK_DIR/patches/nodes/${NAME}.yaml" \
+            --output-types "$ROLE" \
+            --output "$OUT_FILE" \
+            --force
+
+          talosctl validate --config "$OUT_FILE" --mode metal
+        done

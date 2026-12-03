@@ -1,0 +1,62 @@
+name: talos-naberius-reconcile
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "talos/naberius-cluster/**"
+      - ".github/actions/render-talos-config/**"
+      - ".github/workflows/talos-naberius-reconcile.yaml"
+  workflow_dispatch:
+
+jobs:
+  reconcile:
+    name: Reconcile Declarative Machine Configs
+    runs-on: self-hosted
+    env:
+      WORK_DIR: /tmp/talos-sync
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Render & Validate Reproducible Configs
+        uses: ./.github/actions/render-talos-config
+        with:
+          sops_age_key: ${{ secrets.SOPS_AGE_KEY }}
+          work_dir: ${{ env.WORK_DIR }}
+
+      - name: Check if Cluster is Bootstrapped
+        id: check
+        run: |
+          export TALOSCONFIG="$WORK_DIR/talosconfig"
+          FIRST_CP_IP=$(yq '.nodes[] | select(.role == "controlplane") | .ip' "$WORK_DIR/nodes.yaml" | head -n 1)
+          if talosctl --nodes "$FIRST_CP_IP" --endpoints "$FIRST_CP_IP" version --short &> /dev/null; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Cluster is not bootstrapped yet. Skipping mTLS reconcile."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Apply Declarative Configs via mTLS (--mode=auto)
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          export TALOSCONFIG="$WORK_DIR/talosconfig"
+          NODE_COUNT=$(yq '.nodes | length' "$WORK_DIR/nodes.yaml")
+
+          for ((i=0; i<NODE_COUNT; i++)); do
+            NAME=$(yq ".nodes[$i].name" "$WORK_DIR/nodes.yaml")
+            IP=$(yq ".nodes[$i].ip" "$WORK_DIR/nodes.yaml")
+
+            echo "Reconciling $NAME ($IP)..."
+            talosctl apply-config \
+              --nodes "$IP" \
+              --endpoints "$IP" \
+              --file "$WORK_DIR/rendered/${NAME}.yaml" \
+              --mode=auto
+          done
+
+      - name: Cleanup Secrets & Rendered Configs
+        if: always()
+        run: rm -rf "$WORK_DIR"
