@@ -17,3 +17,15 @@ certExtraSANs:
 apiVersion: v1alpha1
 kind: KubeAdmissionControlConfig
 $patch: delete
+
+---
+# Disable kube-proxy so Cilium can handle eBPF kube-proxy replacement
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+
+---
+# Strip default Flannel CNI so Cilium can be deployed cleanly post-bootstrap
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
