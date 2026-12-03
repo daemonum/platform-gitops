@@ -1,0 +1,100 @@
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: Grafana
+metadata:
+  name: grafana
+  labels:
+    grafana.internal/instance: grafana
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+
+spec:
+  config:
+    dashboards:
+      min_refresh_interval: 1s
+
+    analytics:
+      check_for_updates: "false"
+      check_for_plugin_updates: "false"
+      feedback_links_enabled: "false"
+      reporting_enabled: "false"
+
+    server:
+      enable_gzip: "true"
+      root_url: https://grafana.app.local.daemonum.net
+
+    # >>> KEEP "false" UNTIL OIDC LOGIN WORKS, then flip to "true"
+    auth: { disable_login_form: "false" }
+    auth.anonymous: { enabled: "false" }
+    metrics: { enabled: "true" }
+    news: { news_feed_enabled: "false" }
+    plugins: { plugin_admin_enabled: "false" }
+    security: { angular_support_enabled: "true" }
+
+    auth.generic_oauth:
+      enabled: "true"
+      name: Authentik
+      client_id: grafana
+      client_secret: ${AUTH_CLIENT_SECRET}
+      scopes: "openid profile email"
+      auth_url: https://auth.app.local.daemonum.net/application/o/authorize/
+      token_url: https://auth.app.local.daemonum.net/application/o/token/
+      api_url: https://auth.app.local.daemonum.net/application/o/userinfo/
+      allow_sign_up: "true"
+      use_pkce: "true"
+      role_attribute_path: "contains(groups[*], 'grafana-admins') && 'Admin' || 'Viewer'"
+
+  deployment:
+    spec:
+      strategy:
+        type: Recreate
+      template:
+        spec:
+          containers:
+            - name: grafana
+              env:
+                - name: GF_SECURITY_ADMIN_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-secret
+                      key: GF_SECURITY_ADMIN_PASSWORD
+                - name: AUTH_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: grafana-secret
+                      key: AUTH_CLIENT_SECRET
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: ["ALL"] }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+          volumes:
+            - name: grafana-data
+              persistentVolumeClaim:
+                claimName: grafana-pvc
+
+  httpRoute:
+    spec:
+      hostnames: ["grafana.app.local.daemonum.net"]
+      parentRefs:
+        - name: envoy-local
+          namespace: network-system
+      rules:
+        - backendRefs:
+            - name: grafana-service
+              port: 3000
+
+  persistentVolumeClaim:
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: longhorn
+      resources:
+        requests:
+          storage: 4Gi
+
+  disableDefaultSecurityContext: All

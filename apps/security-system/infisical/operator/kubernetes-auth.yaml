@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: infisical-auth
+  namespace: security-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: infisical-token-reviewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: infisical-auth
+    namespace: security-system
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: infisical-token-reviewer-token
+  namespace: security-system
+  annotations:
+    kubernetes.io/service-account.name: infisical-auth
+type: kubernetes.io/service-account-token

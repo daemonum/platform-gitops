@@ -1,0 +1,93 @@
+name: Generate Talos machine configs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/sops-setup
+        with:
+          version: 3.10.2
+
+      - name: Load Talos settings
+        id: settings
+        shell: bash
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SOPS_AGE_KEY:?Set the SOPS_AGE_KEY Actions secret}"
+          sops --decrypt .secrets.sops.json | python3 -c '
+          import json, os, sys
+          settings = json.load(sys.stdin)
+          names = (
+              "CLUSTER_DOMAIN", "CLUSTER_GATEWAY", "CLUSTER_VIP",
+              "CP01_IP", "CP02_IP", "CP03_IP", "KUBERNETES_VERSION",
+              "TALOS_SCHEMATIC_ID", "TALOS_VERSION",
+              "WK01_IP", "WK02_IP", "WK03_IP",
+          )
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              for name in names:
+                  value = str(settings[name])
+                  if "\n" in value or "\r" in value:
+                      raise ValueError(f"Invalid newline in {name}")
+                  env.write(f"{name}={value}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("talos_version=" + str(settings["TALOS_VERSION"]) + "\n")
+          '
+
+      - uses: ./.github/actions/talosctl-setup
+        with:
+          version: ${{ steps.settings.outputs.talos_version }}
+
+      - name: Generate configs
+        shell: bash
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/talos"
+          mkdir -p "$work/patches/nodes" "$work/output"
+          sops --decrypt talos/naberius-cluster/secrets.sops.yaml > "$work/secrets.yaml"
+
+          envsubst < talos/naberius-cluster/patches/common.yaml > "$work/patches/common.yaml"
+          envsubst < talos/naberius-cluster/patches/controlplane.yaml > "$work/patches/controlplane.yaml"
+          envsubst < talos/naberius-cluster/patches/worker.yaml > "$work/patches/worker.yaml"
+          for node in cp-01 cp-02 cp-03 wk-01 wk-02 wk-03; do
+            envsubst < "talos/naberius-cluster/patches/nodes/${node}.yaml" > "$work/patches/nodes/${node}.yaml"
+          done
+
+          talosctl gen config naberius-cluster "https://${CLUSTER_VIP}:6443" \
+            --kubernetes-version "$KUBERNETES_VERSION" \
+            --with-secrets "$work/secrets.yaml" \
+            --config-patch "@$work/patches/common.yaml" \
+            --config-patch-control-plane "@$work/patches/controlplane.yaml" \
+            --config-patch-worker "@$work/patches/worker.yaml" \
+            --output-dir "$work/output"
+
+          for node in cp-01 cp-02 cp-03; do
+            talosctl machineconfig patch "$work/output/controlplane.yaml" \
+              --patch "@$work/patches/nodes/${node}.yaml" \
+              --output "$work/output/${node}.yaml"
+          done
+          for node in wk-01 wk-02 wk-03; do
+            talosctl machineconfig patch "$work/output/worker.yaml" \
+              --patch "@$work/patches/nodes/${node}.yaml" \
+              --output "$work/output/${node}.yaml"
+          done
+          rm "$work/output/controlplane.yaml" "$work/output/worker.yaml" "$work/secrets.yaml"
+
+      - name: Upload generated configs
+        uses: actions/upload-artifact@v4
+        with:
+          name: talos-machine-configs
+          path: ${{ runner.temp }}/talos/output/
+          if-no-files-found: error
+          retention-days: 1

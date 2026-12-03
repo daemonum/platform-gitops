@@ -1,0 +1,42 @@
+# Editor / OS
+.DS_Store
+**/.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Secrets — nothing sensitive belongs in this repository.
+# Every secret is an ExternalSecret resolved from Vault at runtime.
+# These patterns exist to fail closed if something is ever generated locally.
+*.key
+*.pem
+*.pfx
+age.key
+*.agekey
+.sops-age-key
+.decrypted~*
+.env
+.env.*
+
+# Kubeconfigs and cluster credentials
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+talosconfig
+talosconfig.*
+
+# Rendered / built output — this repo holds sources, not renders
+rendered/
+build/
+*.rendered.yaml
+
+# Helm / helmfile local state
+charts/*.tgz
+.helm/
+helmfile.lock
+
+# Tool caches and reports
+.kube-linter/
+kubeconform-report.*
+*.sarif

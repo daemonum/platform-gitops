@@ -1,0 +1,82 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: profilarr
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: profilarr
+
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+
+    controllers:
+      profilarr:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: Always 
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+        containers:
+          app:
+            image:
+              repository: ghcr.io/dictionarry-hub/profilarr
+              tag: 2.2.0
+            env:
+              TZ: America/Chicago
+              ORIGIN: https://profilarr.app.local.daemonum.net
+              AUTH: off
+              
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health    # the image's real health endpoint
+                    port: &port 6868
+              readiness: *probes
+
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 2Gi
+
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              capabilities:
+                drop: ["ALL"]
+
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    route:
+      home:
+        hostnames: ["profilarr.app.local.daemonum.net"]
+        parentRefs:
+          - name: envoy-local
+            namespace: network-system
+
+    persistence:
+      config:
+        type: persistentVolumeClaim
+        existingClaim: profilarr-config
+        globalMounts: [{ path: /config }]
+      tmp:
+        type: emptyDir

@@ -1,0 +1,10 @@
+---
+
+apiVersion: longhorn.io/v1beta2
+kind: BackupTarget
+metadata:
+  name: longhorn-nfs-backup-target
+spec:
+  backupTargetURL: "nfs://10.13.40.5:/mnt/user/backup/longhorn"
+  credentialSecret: ""
+  pollInterval: "3m0s"

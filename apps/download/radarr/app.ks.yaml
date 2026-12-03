@@ -1,0 +1,31 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app radarr
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: download
+
+  path: ./apps/download/radarr/app
+  components:
+    - ../../../../components/oidc/
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+    - name: longhorn
+      namespace: storage-system
+
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: download

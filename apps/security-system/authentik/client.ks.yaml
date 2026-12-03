@@ -1,0 +1,134 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: prowlarr-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: prowlarr
+      NAMESPACE: download
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: radarr-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: radarr
+      NAMESPACE: download
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: sonarr-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: sonarr
+      NAMESPACE: download
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: grafana-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: grafana
+      NAMESPACE: monitoring-system
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: headlamp-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: headlamp
+      NAMESPACE: flux-system
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system

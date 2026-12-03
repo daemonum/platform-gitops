@@ -1,0 +1,80 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.23.0
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+  values:
+    sources:
+      - service
+      - gateway-httproute
+    domainFilters:
+      - app.local.daemonum.net
+    policy: upsert-only
+    registry: txt
+    txtOwnerId: naberius
+    interval: 1m
+    triggerLoopOnEvent: true
+    extraArgs:
+      webhook-provider-url: http://localhost:8888
+    provider:
+      name: webhook
+      webhook:
+        image:
+          repository: ghcr.io/theklausklausen/external-dns-webhook-technitium
+          tag: sha-82988cd
+        env:
+          - name: WEBHOOK_ADDR
+            value: :8888
+          - name: TECHNITIUM_URL
+            value: http://technitium.network-system.svc.cluster.local:5380
+          - name: TECHNITIUM_USER
+            valueFrom:
+              secretKeyRef:
+                name: technitium-credentials
+                key: username
+          - name: TECHNITIUM_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: technitium-credentials
+                key: password
+          - name: DOMAIN_FILTER
+            value: app.local.daemonum.net
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8888
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8888
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        service:
+          port: 8888
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi

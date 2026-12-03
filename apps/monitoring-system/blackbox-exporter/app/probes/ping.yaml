@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/monitoring.coreos.com/probe_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: ping
+spec:
+  module: icmp
+  prober:
+    url: blackbox-exporter.monitoring-system:9115
+  targets:
+    staticConfig:
+      static:
+        - bael.m.local.daemonum.net
+        - beleth.m.local.daemonum.net
+        - belial.m.local.daemonum.net
+        - paimon.m.local.daemonum.net
+        - pazuzu.m.local.daemonum.net
+        - ns01.h.local.daemonum.net
+        - ns02.h.local.daemonum.net
+        - naberius-control-01.local.daemonum.net
+        - naberius-control-02.local.daemonum.net
+        - naberius-control-03.local.daemonum.net
+        - naberius-worker-01.local.daemonum.net
+        - naberius-worker-02.local.daemonum.net
+        - naberius-worker-03.local.daemonum.net
+        - naberius-worker-04.local.daemonum.net
+        - omni.h.local.daemonum.net
+        - game.h.local.daemonum.net

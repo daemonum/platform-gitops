@@ -1,0 +1,13 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ./oci-repository.yaml
+  - ./external-secret.yaml
+  - ./helm-release.yaml
+  - ./workflow-database.yaml
+  - ./workflow-credentials.sops.yaml
+
+patches:
+  - path: ./workflow-role.yaml

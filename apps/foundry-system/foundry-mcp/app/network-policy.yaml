@@ -1,0 +1,54 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: foundry-mcp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: foundry-mcp
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: envoy-local
+              gateway.envoyproxy.io/owning-gateway-namespace: network-system
+      ports:
+        - protocol: TCP
+          port: 8000
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: foundry-relay
+      ports:
+        - protocol: TCP
+          port: 3010
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: foundry-relay-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

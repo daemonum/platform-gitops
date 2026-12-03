@@ -1,0 +1,31 @@
+# Label worker nodes so Longhorn automatically provisions storage on their default disk
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.longhorn.io/create-default-disk: "true"
+
+---
+# Format secondary disk (/dev/vdb) as XFS and mount it at /var/mnt/longhorn
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vdb"
+  minSize: 100GiB
+  maxSize: -10GiB
+filesystem:
+  type: xfs
+
+---
+# Bind-mount /var/mnt/longhorn into kubelet with rshared propagation for Longhorn pods
+machine:
+  kubelet:
+    extraMounts:
+      - destination: /var/mnt/longhorn
+        type: bind
+        source: /var/mnt/longhorn
+        options:
+          - bind
+          - rshared
+          - rw

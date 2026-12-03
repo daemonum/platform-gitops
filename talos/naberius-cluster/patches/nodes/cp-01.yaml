@@ -1,0 +1,24 @@
+# Set static hostname (auto: off prevents DHCP/cloud-init from overriding it)
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: naberius-cp-01
+auto: off
+
+---
+# Assign static IPv4 address and default gateway to the aliased physical NIC (net0)
+kind: LinkConfig
+name: net0
+up: true
+addresses:
+  - address: ${CP01_IP}/24
+routes:
+  - destination: 0.0.0.0/0
+    gateway: ${CLUSTER_GATEWAY}
+
+---
+# Route node and CoreDNS queries through the local gateway first, with Cloudflare fallback
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: ${CLUSTER_GATEWAY}
+  - address: 1.1.1.1

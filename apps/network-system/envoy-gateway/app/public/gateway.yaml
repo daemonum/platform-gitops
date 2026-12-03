@@ -1,0 +1,28 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: envoy-public
+spec:
+  gatewayClassName: envoy-public
+  infrastructure:
+    annotations:
+      metallb.io/loadBalancerIPs: 10.13.40.251
+  listeners:
+    - name: https
+      hostname: foundry.daemonum.net
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: foundry-public-tls
+      allowedRoutes:
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: foundry-system
