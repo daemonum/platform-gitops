@@ -1,0 +1,115 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: foundry-relay
+spec:
+  interval: 30m
+
+  chartRef:
+    kind: OCIRepository
+    name: foundry-relay
+
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: foundry-mcp-registry
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1001
+        runAsNonRoot: true
+        runAsUser: 1001
+
+    controllers:
+      foundry-relay:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        replicas: 1
+        containers:
+          app:
+            image:
+              repository: registry.github.com/daemonum/foundry-mcp/gameplay-bridge
+              tag: 78a017cf
+              digest: sha256:8a977689a9c0b236c50c33ec22daf2fc80aab4ac1a25850d3452da0562edb954
+            # The upstream entrypoint starts as root to prepare optional GPU and
+            # headless-browser resources before dropping to appuser (UID 1001).
+            # Headless mode is disabled here, so run the relay binary directly
+            # to comply with the cluster's mandatory non-root policy.
+            command: ["/app/relay"]
+            env:
+              PORT: &port 3010
+              APP_ENV: production
+              LOG_LEVEL: info
+              DB_TYPE: postgres
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: foundry-relay-postgres-app
+                    key: uri
+              FRONTEND_URL: https://foundry-relay.app.local.daemonum.net
+              ADMIN_SECURE_COOKIES: "true"
+              DISABLE_REGISTRATION: "true"
+              ALLOW_HEADLESS: "false"
+              REDIS_ENABLED: "false"
+              PER_MINUTE_REQUEST_LIMIT: "300"
+              MAX_JSON_BODY_SIZE_MB: "20"
+              MAX_UPLOAD_SIZE_MB: "15"
+            envFrom:
+              - secretRef:
+                  name: foundry-relay
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/health
+                    port: *port
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *probes
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: false
+              runAsGroup: 1001
+              runAsNonRoot: true
+              runAsUser: 1001
+              capabilities:
+                drop: ["ALL"]
+
+    service:
+      app:
+        controller: foundry-relay
+        ports:
+          http:
+            port: *port
+
+    route:
+      app:
+        hostnames: ["foundry-relay.app.local.daemonum.net"]
+        parentRefs:
+          - name: envoy-local
+            namespace: network-system
+
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: longhorn
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        globalMounts:
+          - path: /app/data

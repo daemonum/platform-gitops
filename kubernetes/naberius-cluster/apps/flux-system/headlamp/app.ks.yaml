@@ -1,0 +1,31 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app headlamp
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: flux-system
+
+  path: ./kubernetes/naberius-cluster/apps/flux-system/headlamp/app
+  components:
+    - ./../../../../components/oidc/
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+
+  postBuild:
+    substitute:
+      APP: *app
+      NAMESPACE: flux-system
+
+  dependsOn:
+    - name: authentik
+      namespace: security-system
+    - name: infisical-operator
+      namespace: security-system
