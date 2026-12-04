@@ -61,7 +61,7 @@ jobs:
         env:
           KUBECONFIG: /tmp/flux-boot/kubeconfig
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-          FLUX_DEPLOY_KEY: ${{ secrets.FLUX_DEPLOY_KEY }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
         run: |
           kubectl create namespace flux-system --dry-run=client -o yaml | kubectl apply -f -
 
@@ -72,9 +72,9 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
           # SSH deploy key so Flux source-controller can pull your private GitOps repo
-          kubectl create secret generic github-deploy-key \
+          kubectl create secret generic flux-system-git-ssh \
             --namespace=flux-system \
-            --from-literal=identity="$FLUX_DEPLOY_KEY" \
+            --from-literal=identity="$SSH_KEY" \
             --from-literal=known_hosts="$(ssh-keyscan github.com 2>/dev/null)" \
             --dry-run=client -o yaml | kubectl apply -f -
 

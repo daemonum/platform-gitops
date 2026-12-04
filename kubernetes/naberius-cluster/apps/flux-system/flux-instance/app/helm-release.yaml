@@ -28,7 +28,7 @@ spec:
         url: ssh://git@github.com/daemonum/platform-gitops.git
         ref: refs/heads/main
         path: kubernetes/naberius-cluster/apps/
-        pullSecret: flux-system
+        pullSecret: flux-system-git-ssh
         interval: 1m
 
       commonMetadata:
