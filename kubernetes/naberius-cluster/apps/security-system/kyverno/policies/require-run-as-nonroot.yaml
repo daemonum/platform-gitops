@@ -26,6 +26,11 @@ spec:
           - resources:
               namespaces:
                 - storage-system
+          - resources: # MetalLB speaker needs root + hostNetwork + NET_RAW for L2 ARP
+              namespaces:
+                - network-system
+              names:
+                - "metallb-speaker-*"
       validate:
         message: "Containers must run as a non-root user (runAsNonRoot: true)."
         anyPattern:

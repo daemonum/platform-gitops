@@ -10,6 +10,13 @@ spec:
     kind: OCIRepository
     name: longhorn
 
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+
   values:
     defaultSettings:
       defaultReplicaCount: 3
