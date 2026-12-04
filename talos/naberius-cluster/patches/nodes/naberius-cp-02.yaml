@@ -14,11 +14,3 @@ addresses:
   - address: ${CP02_IP}/24
 routes:
   - gateway: ${CLUSTER_GATEWAY}
-
----
-# Route node and CoreDNS queries through the local gateway first, with Cloudflare fallback
-apiVersion: v1alpha1
-kind: ResolverConfig
-nameservers:
-  - address: ${CLUSTER_GATEWAY}
-  - address: 1.1.1.1
