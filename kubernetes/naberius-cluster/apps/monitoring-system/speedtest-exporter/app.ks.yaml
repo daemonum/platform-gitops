@@ -20,3 +20,7 @@ spec:
 
   postBuild:
     substitute: {}
+
+  dependsOn:
+    - name: longhorn
+      namespace: storage-system

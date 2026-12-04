@@ -10,6 +10,13 @@ spec:
     kind: OCIRepository
     name: speedtest-exporter
 
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+
   values:
     global:
       createDefaultServiceAccount: false
