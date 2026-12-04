@@ -22,3 +22,11 @@ kind: SysctlConfig
 params:
   fs.inotify.max_user_instances: "8192"
   fs.inotify.max_user_watches: "1048576"
+
+# Route node and CoreDNS queries through the local gateway first, with Cloudflare fallback
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: ${CLUSTER_GATEWAY}
+  - address: 1.1.1.1
