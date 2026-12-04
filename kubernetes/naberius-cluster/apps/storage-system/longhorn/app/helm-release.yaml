@@ -29,7 +29,8 @@ spec:
       upgradeChecker: true
       guaranteedInstanceManagerCPU: 12           
     defaultBackupStore:
-      pollInterval: 300                            #
+      backupTarget: nfs://unraid.local.daemonum.net:/mnt/user/backup/longhorn # DNS record set in UDM
+      pollInterval: 300
     preUpgradeChecker:
       jobEnabled: false
     persistence:
