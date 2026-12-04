@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app radarr-exporter
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: download
+
+  path: ./kubernetes/naberius-cluster/apps/download/radarr/exporter
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+
+  dependsOn:
+    - name: infisical-operator
+      namespace: security-system
+    - name: radarr

@@ -1,0 +1,89 @@
+name: flux-naberius-bootstrap
+
+on:
+  workflow_run:
+    workflows: ["talos-naberius-bootstrap"]
+    types: [completed]
+  workflow_dispatch:
+
+jobs:
+  bootstrap-flux:
+    name: Bootstrap CRDs, Cilium & Flux Operator
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: self-hosted
+    env:
+      WORK_DIR: /tmp/flux-boot
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup CLI Tools
+        uses: jdx/mise-action@v2
+
+      - name: Fetch Admin Kubeconfig from Talos
+        env:
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          CLUSTER_DIR: talos/naberius-cluster
+        run: |
+          mkdir -p "$WORK_DIR"
+          sops -d "$CLUSTER_DIR/secrets.sops.yaml" > "$WORK_DIR/secrets.yaml"
+
+          sops exec-env ".secrets.sops.json" '
+            perl -pe '\''s/\$\{([A-Za-z0-9_]+)\}/exists $ENV{$1} ? $ENV{$1} : $&/ge'\'' "$CLUSTER_DIR/nodes.yaml" > "$WORK_DIR/nodes.yaml"
+          '
+
+          CLUSTER_NAME=$(yq '.cluster.name' "$WORK_DIR/nodes.yaml")
+          ENDPOINT=$(yq '.cluster.endpoint' "$WORK_DIR/nodes.yaml")
+          FIRST_CP_IP=$(yq '.nodes[] | select(.role == "controlplane") | .ip' "$WORK_DIR/nodes.yaml" | head -n 1)
+
+          talosctl gen config "$CLUSTER_NAME" "$ENDPOINT" \
+            --with-secrets "$WORK_DIR/secrets.yaml" \
+            --output-types talosconfig \
+            --output "$WORK_DIR/talosconfig" \
+            --force
+
+          export TALOSCONFIG="$WORK_DIR/talosconfig"
+          talosctl kubeconfig "$WORK_DIR/kubeconfig" \
+            --nodes "$FIRST_CP_IP" \
+            --endpoints "$FIRST_CP_IP" \
+            --force
+
+      - name: Install Bootstrap CRDs (Server-Side Apply)
+        env:
+          KUBECONFIG: /tmp/flux-boot/kubeconfig
+        run: |
+          helmfile -f kubernetes/naberius-cluster/bootstrap/crds/helmfile.yaml template -q \
+            | yq ea 'select(.kind == "CustomResourceDefinition")' - \
+            | kubectl apply --server-side --force-conflicts -f -
+
+      - name: Create SOPS Age Secret & Deploy Key for Flux
+        env:
+          KUBECONFIG: /tmp/flux-boot/kubeconfig
+          SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          FLUX_DEPLOY_KEY: ${{ secrets.FLUX_DEPLOY_KEY }}
+        run: |
+          kubectl create namespace flux-system --dry-run=client -o yaml | kubectl apply -f -
+
+          # Age key so Flux kustomize-controller can decrypt Kubernetes SOPS secrets in-cluster
+          printf "%s" "$SOPS_AGE_KEY" | kubectl create secret generic sops-age \
+            --namespace=flux-system \
+            --from-file=age.agekey=/dev/stdin \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+          # SSH deploy key so Flux source-controller can pull your private GitOps repo
+          kubectl create secret generic github-deploy-key \
+            --namespace=flux-system \
+            --from-literal=identity="$FLUX_DEPLOY_KEY" \
+            --from-literal=known_hosts="$(ssh-keyscan github.com 2>/dev/null)" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+      - name: Sync Cilium, Flux Operator & Flux Instance
+        env:
+          KUBECONFIG: /tmp/flux-boot/kubeconfig
+        run: |
+          helmfile -f kubernetes/naberius-cluster/bootstrap/helmfile.yaml sync --hide-notes
+
+      - name: Cleanup Temporary Credentials
+        if: always()
+        run: rm -rf "$WORK_DIR"
