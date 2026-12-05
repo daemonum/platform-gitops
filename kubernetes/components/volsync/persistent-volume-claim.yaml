@@ -1,0 +1,18 @@
+---
+# App data volume, restored from the latest VolSync backup when (re)created
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ${VOLSYNC_CLAIM:=${APP}-${VOLSYNC_VOLUME:=config}}
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["${VOLSYNC_ACCESSMODES:=ReadWriteOnce}"]
+  storageClassName: ${VOLSYNC_STORAGECLASS:=linstor-r2}
+  resources:
+    requests:
+      storage: ${VOLSYNC_CAPACITY}
+  dataSourceRef:
+    apiGroup: volsync.backube
+    kind: ReplicationDestination
+    name: ${APP}-dst

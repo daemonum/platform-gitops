@@ -32,7 +32,6 @@ pages:
               - { title: Grafana, url: "https://grafana.app.local.daemonum.net", icon: "si:grafana" }
               - { title: Prometheus, url: "https://prometheus.app.local.daemonum.net", icon: "si:prometheus" }
               - { title: Alertmanager, url: "https://alertmanager.app.local.daemonum.net", icon: "si:prometheus" }
-              - { title: Longhorn, url: "https://longhorn.app.local.daemonum.net", icon: "si:longhorn" }
               - { title: Hubble, url: "https://hubble.app.local.daemonum.net", icon: "si:cilium" }
 
           - type: custom-api

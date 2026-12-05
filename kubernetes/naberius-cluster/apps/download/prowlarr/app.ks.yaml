@@ -13,7 +13,9 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/download/prowlarr/app
   components:
-    - ./../../../../components/oidc/
+    - ./../../../../../components/oidc/
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -22,10 +24,14 @@ spec:
   dependsOn:
     - name: infisical-operator
       namespace: security-system
-    - name: longhorn
+    - name: piraeus-cluster
+      namespace: storage-system
+    - name: volsync
       namespace: storage-system
 
   postBuild:
     substitute:
       APP: *app
       NAMESPACE: download
+      VOLSYNC_CAPACITY: "2Gi"
+      VOLSYNC_SCHEDULE: "20 * * * *"

@@ -6,4 +6,6 @@ namespace: storage-system
 
 resources:
   - ./namespace.yaml
-  - ./longhorn
+  - ./snapshot-controller
+  - ./piraeus-operator
+  - ./volsync

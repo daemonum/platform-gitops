@@ -13,4 +13,3 @@ spec:
       - https://prometheus.app.local.daemonum.net
       - https://alertmanager.app.local.daemonum.net
       - https://auth.app.local.daemonum.net
-      - https://longhorn.app.local.daemonum.net

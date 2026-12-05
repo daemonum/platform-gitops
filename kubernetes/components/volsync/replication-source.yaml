@@ -1,0 +1,35 @@
+---
+# Incremental restic backup of the app volume to the NFS server
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: ${APP}
+spec:
+  sourcePVC: ${VOLSYNC_CLAIM:=${APP}-${VOLSYNC_VOLUME:=config}}
+  trigger:
+    schedule: "${VOLSYNC_SCHEDULE:=0 * * * *}"
+  restic:
+    repository: ${APP}-volsync-secret
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: ${VOLSYNC_STORAGECLASS:=linstor-r2}
+    accessModes: [ReadWriteOnce]
+    cacheCapacity: ${VOLSYNC_CACHE_CAPACITY:=1Gi}
+    cacheStorageClassName: ${VOLSYNC_STORAGECLASS:=linstor-r2}
+    cacheAccessModes: [ReadWriteOnce]
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 7
+      weekly: 4
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: ${VOLSYNC_UID:=99}
+      runAsGroup: ${VOLSYNC_GID:=100}
+      fsGroup: ${VOLSYNC_GID:=100}
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync

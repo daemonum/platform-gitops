@@ -3,8 +3,6 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: ${APP}-postgres
-  annotations:
-    cnpg.io/skipEmptyWalArchiveCheck: enabled
 spec:
   instances: ${CNPG_REPLICAS:=1}
   imageName: ${CNPG_IMAGE:=ghcr.io/cloudnative-pg/postgresql:18.1-minimal-trixie}
@@ -15,7 +13,7 @@ spec:
       owner: ${APP}
 
   storage:
-    storageClass: ${CNPG_DATA_STORAGE_CLASS:=longhorn}
+    storageClass: ${CNPG_DATA_STORAGE_CLASS:=linstor-r2}
     size: ${CNPG_DATA_STORAGE_SIZE:=4Gi}
 
   resources:
@@ -25,11 +23,13 @@ spec:
     limits:
       memory: ${CNPG_MEMORY_LIMIT:=512Mi}
 
-  # plugins:
-  #   - name: barman-cloud.cloudnative-pg.io
-  #     isWALArchiver: true
-  #     parameters:
-  #       barmanObjectName: "${APP}=postgres-backup"
+  # Continuous WAL archiving + base backups to RustFS (S3). Bump CNPG_BACKUP_GEN after every restore.
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: ${APP}-postgres-backup
+        serverName: ${APP}-postgres-${CNPG_BACKUP_GEN:=v1}
 
   monitoring:
     enablePodMonitor: true

@@ -5,5 +5,4 @@ kind: Kustomization
 resources:
   - ./oci-repository.yaml
   - ./helm-release.yaml
-  - ./persistent-volume-claim.yaml
   - ./external-secret.yaml

@@ -108,8 +108,6 @@ spec:
     persistence:
       data:
         type: persistentVolumeClaim
-        storageClass: longhorn
-        accessMode: ReadWriteOnce
-        size: 2Gi
+        existingClaim: foundry-relay-data
         globalMounts:
           - path: /app/data

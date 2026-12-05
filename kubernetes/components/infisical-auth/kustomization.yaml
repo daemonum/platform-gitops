@@ -1,0 +1,28 @@
+---
+# Shared Infisical auth for every InfisicalSecret in the build. List this component LAST in `components:`
+# so it also patches InfisicalSecrets that come from other components. InfisicalSecrets only set
+# secretsScope.secretsPath + managedKubeSecretReferences; identityId lives only here.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - target:
+      group: secrets.infisical.com
+      kind: InfisicalSecret
+    patch: |
+      apiVersion: secrets.infisical.com/v1alpha1
+      kind: InfisicalSecret
+      metadata:
+        name: _
+      spec:
+        hostAPI: http://infisical.security-system.svc.cluster.local:8080/api
+        authentication:
+          kubernetesAuth:
+            identityId: 76b7524d-1825-4660-9a17-a28ec02d8c63
+            autoCreateServiceAccountToken: true
+            serviceAccountRef:
+              name: infisical-auth
+              namespace: security-system
+            secretsScope:
+              projectSlug: platform
+              envSlug: prod

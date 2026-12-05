@@ -40,7 +40,7 @@ apps/
       app/                   OCIRepository + HelmRelease
       config.ks.yaml         Flux Kustomization — stage 2, dependsOn stage 1
       config/                CRs the operator from stage 1 now understands
-components/         Reusable kustomize components (cnpg, longhorn, ...)
+components/         Reusable kustomize components (cnpg, cnpg-restore, volsync, ...)
 ```
 
 Every component follows the same shape, so knowing one means knowing all of
@@ -58,8 +58,8 @@ That ordering is enforced by Flux `dependsOn`, not by luck or retry loops.
 |---|---|
 | `kube-system` | Cilium (CNI + kube-proxy replacement), metrics-server, reloader |
 | `network-system` | Envoy Gateway, MetalLB (L2), cert-manager |
-| `storage-system` | Longhorn |
-| `foundry-system` | Foundry VTT (Longhorn game data, NFS assets), private MCP and relay |
+| `storage-system` | Piraeus (LINSTOR), snapshot-controller, VolSync |
+| `foundry-system` | Foundry VTT (LINSTOR game data, NFS assets), private MCP and relay |
 | `security-system` | Infisical and Kyverno |
 | `monitoring-system` | kube-prometheus-stack, Grafana operator + instance, silence-operator, and node / kube-state / blackbox / speedtest exporters |
 | `database-system` | CloudNativePG (+ barman-cloud backup plugin), Dragonfly |

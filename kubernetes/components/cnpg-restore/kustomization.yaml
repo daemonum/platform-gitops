@@ -1,0 +1,28 @@
+---
+# Opt-in: bootstrap the cluster from the RustFS backup instead of initdb.
+# On a rebuild: add this component, set CNPG_RESTORE_GEN to the generation to restore (e.g. v1)
+# and bump CNPG_BACKUP_GEN (e.g. v2) so the restored cluster archives to a fresh serverName.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |
+      - op: replace
+        path: /spec/bootstrap
+        value:
+          recovery:
+            source: backup
+            database: ${APP}
+            owner: ${APP}
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: backup
+            plugin:
+              name: barman-cloud.cloudnative-pg.io
+              parameters:
+                barmanObjectName: ${APP}-postgres-backup
+                serverName: ${APP}-postgres-${CNPG_RESTORE_GEN}

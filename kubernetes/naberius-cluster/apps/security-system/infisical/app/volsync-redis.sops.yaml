@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: infisical-redis-volsync
+type: Opaque
+stringData:
+    RESTIC_REPOSITORY: ENC[AES256_GCM,data:NR0KLnisSXUc9NkNzjst7zKmfLRuRxWMtQoAFDj1mQ==,iv:zzS52KAS9eVmnbppdZkiXS5QSu/lm/H7vqzoD2zPANM=,tag:+QdBVk4OzcUdpmornn7dzA==,type:str]
+    RESTIC_PASSWORD: ENC[AES256_GCM,data:NkbOSVO/a+nb0OFqwouA0pcT6WjHjb0z+m5lf5lggvp1RKmKLg19rUBrDU4ltobh,iv:bypE5KeyxV2xvDaOpa6BGJmffX48D9DspJxTW5pB4A8=,tag:MD+KjX/6Ojbbi6m7KiMTXg==,type:str]
+sops:
+    kms: []
+    gcp_kms: []
+    azure_kv: []
+    hc_vault: []
+    age:
+        - recipient: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBEWC9Ua096UjJJNTJXTURx
+            bFdjLzVpcnRwRU1Ta040Sk9FZDhPMExMYjI4CnpLMmxmUDlnYnRLYmxDQXB5cHNv
+            ZUpYbnpzMUZ4UFo0ejM0NElGYklQdjQKLS0tIGQ3Yzdsc1pkRU0wQkhnZ1R0Wk1P
+            Um5UaXhOSi9ZVmRNMnEzdFRFeUJOYjgKyJI5SYPmG0pxeuNHEe9JAa1dDFko+83p
+            68uqqyqifUNSBFrhO45d0ziEX6vGse0VvRs4X0REFy2pYoju6Wr0AQ==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-04T22:07:21Z"
+    mac: ENC[AES256_GCM,data:6DK9eWryyg0mMTB/jYlxX8mqlv0aLmK2y0s3gurJBHT45yl/H//IHbkRFb8cvWzt+GWb7YcRR1esLOKKsVJcm4feG0QEWoL0qn88n+2XSlneao3CJh1b9K3jzbCc4M/IxZUrJ95vTygwnPQNnEUMYpCL8TbmZ2d9a3eg2zfEJuw=,iv:fNA5CCLFVru6GKPuMlel8vxQ69NFsZmvY/tuMjchPX4=,tag:NTuok50aNqnp1siWUFaRrQ==,type:str]
+    pgp: []
+    encrypted_regex: ^(data|stringData)$
+    version: 3.9.4

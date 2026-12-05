@@ -65,7 +65,7 @@ spec:
         persistence:
           enabled: true
           size: 8Gi
-          storageClass: longhorn
+          storageClass: linstor-r2
     redis:
       enabled: true
       architecture: standalone
@@ -76,4 +76,4 @@ spec:
         persistence:
           enabled: true
           size: 2Gi
-          storageClass: longhorn
+          storageClass: linstor-r2

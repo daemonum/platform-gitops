@@ -1,18 +1,12 @@
-# Label worker nodes so Longhorn automatically provisions storage on their default disk
-apiVersion: v1alpha1
-kind: KubeNodeConfig
-labels:
-  node.longhorn.io/create-default-disk: "true"
-
 ---
-# Format secondary disk (/dev/vdb) as XFS and mount it at /var/mnt/longhorn
+# DRBD kernel modules for Piraeus/LINSTOR (module ships in the siderolabs/drbd extension, which must be in TALOS_SCHEMATIC_ID).
+# Talos has no host drbdadm, so disable the usermode helper. /dev/vdb is left raw: LINSTOR builds the linstor_thinpool LVM thin pool itself.
 apiVersion: v1alpha1
-kind: UserVolumeConfig
-name: longhorn
-provisioning:
-  diskSelector:
-    match: disk.dev_path == "/dev/vdb"
-  minSize: 100GiB
-  maxSize: -10GiB
-filesystem:
-  type: xfs
+kind: KernelModuleConfig
+name: drbd
+parameters:
+  - usermode_helper=disabled
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd_transport_tcp

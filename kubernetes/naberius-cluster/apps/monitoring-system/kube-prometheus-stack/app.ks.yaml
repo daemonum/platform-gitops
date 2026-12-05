@@ -13,14 +13,28 @@ spec:
   targetNamespace: monitoring-system
 
   path: ./kubernetes/naberius-cluster/apps/monitoring-system/kube-prometheus-stack/app
+  components:
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
 
   postBuild:
-    substitute: {}
+    substitute:
+      APP: alertmanager
+      NAMESPACE: monitoring-system
+      VOLSYNC_CLAIM: alertmanager-kube-prometheus-stack-db-alertmanager-kube-prometheus-stack-0
+      VOLSYNC_CAPACITY: "1Gi"
+      VOLSYNC_SCHEDULE: "45 * * * *"
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "2000"
 
   dependsOn:
-    - name: longhorn
+    - name: piraeus-cluster
       namespace: storage-system
+    - name: volsync
+      namespace: storage-system
+    - name: infisical-operator
+      namespace: security-system

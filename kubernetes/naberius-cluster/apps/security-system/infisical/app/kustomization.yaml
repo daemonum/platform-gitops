@@ -4,6 +4,9 @@ kind: Kustomization
 
 resources:
   - ./infisical-secrets.sops.yaml
+  - ./volsync-postgresql.sops.yaml
+  - ./volsync-redis.sops.yaml
+  - ./volsync.yaml
   - ./helm-repository.yaml
   - ./helm-release.yaml
   - ./http-route.yaml

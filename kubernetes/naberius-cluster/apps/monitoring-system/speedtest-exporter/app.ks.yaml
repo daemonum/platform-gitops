@@ -22,5 +22,5 @@ spec:
     substitute: {}
 
   dependsOn:
-    - name: longhorn
+    - name: piraeus-cluster
       namespace: storage-system

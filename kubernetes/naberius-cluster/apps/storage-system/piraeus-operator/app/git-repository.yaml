@@ -1,0 +1,13 @@
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: piraeus-operator
+spec:
+  interval: 1h
+  url: https://github.com/piraeusdatastore/piraeus-operator
+  ref:
+    tag: v2.12.1
+  ignore: |
+    /*
+    !/charts/piraeus

@@ -54,7 +54,7 @@ spec:
         storage:
           volumeClaimTemplate:
             spec:
-              storageClassName: longhorn
+              storageClassName: linstor-r2
               resources:
                 requests:
                   storage: 1Gi
@@ -149,7 +149,7 @@ spec:
         storageSpec:
           volumeClaimTemplate:
             spec:
-              storageClassName: longhorn
+              storageClassName: linstor-r2
               resources:
                 requests:
                   storage: 180Gi

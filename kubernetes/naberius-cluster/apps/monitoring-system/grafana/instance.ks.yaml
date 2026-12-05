@@ -14,15 +14,27 @@ spec:
   targetNamespace: monitoring-system
 
   path: ./kubernetes/naberius-cluster/apps/monitoring-system/grafana/instance
+  components:
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
 
   postBuild:
-    substitute: {}
+    substitute:
+      APP: "grafana"
+      NAMESPACE: "monitoring-system"
+      VOLSYNC_VOLUME: "pvc"
+      VOLSYNC_CAPACITY: "4Gi"
+      VOLSYNC_SCHEDULE: "15 * * * *"
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "1000"
 
   dependsOn:
     - name: grafana-operator
     - name: infisical-operator
       namespace: security-system
+    - name: volsync
+      namespace: storage-system

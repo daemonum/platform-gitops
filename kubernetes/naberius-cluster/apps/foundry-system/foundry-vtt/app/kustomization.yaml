@@ -4,7 +4,6 @@ namespace: foundry-system
 resources:
   - ./oci-repository.yaml
   - ./external-secret.yaml
-  - ./persistent-volume-claim.yaml
   - ./network-policy.yaml
   - ./helm-release.yaml
 configMapGenerator:

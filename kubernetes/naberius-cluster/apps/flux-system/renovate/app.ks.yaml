@@ -11,6 +11,8 @@ spec:
   wait: true
   targetNamespace: flux-system
   path: ./kubernetes/naberius-cluster/apps/flux-system/renovate/app
+  components:
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
