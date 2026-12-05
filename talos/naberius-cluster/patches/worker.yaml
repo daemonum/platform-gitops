@@ -10,3 +10,8 @@ parameters:
 apiVersion: v1alpha1
 kind: KernelModuleConfig
 name: drbd_transport_tcp
+---
+# LVM thin provisioning for the linstor_thinpool storage pool (in the Talos kernel as a module, not built in)
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: dm_thin_pool
