@@ -5,7 +5,7 @@ GitOps repo for the **naberius** Talos cluster, reconciled by Flux Operator from
 ## 1. Layout
 ```
 kubernetes/
-  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, longhorn, oidc
+  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, cnpg-restore, exportarr, infisical-auth, oidc, volsync
   naberius-cluster/
     apps/                            # Flux sync root (FluxInstance sync.path)
       <namespace>/                   # namespace.yaml, grafana-folder.yaml, kustomization.yaml
@@ -28,6 +28,7 @@ talos/naberius-cluster/              # nodes.yaml, patches/{common,controlplane}
 - `postBuild.substitute` provides `APP` and `NAMESPACE`. Components rely on `${APP}`/`${NAMESPACE}`, so keep both set.
 - Helm charts come from `OCIRepository` (preferred) or `HelmRepository` + `HelmRelease` in `app/`.
 - App secrets use `InfisicalSecret` (`external-secret.yaml`), not ExternalSecrets Operator.
+- InfisicalSecrets set only `secretsScope.secretsPath` and `managedKubeSecretReferences`; the shared auth (identityId, hostAPI, project/env) comes from `components/infisical-auth/`, which must be the last entry in `spec.components`.
 
 ## 2. Secrets & SOPS
 - `.sops.yaml` encrypts **any** `*.json` / `*.yaml` with a single age key. Only run `sops -e` on files that are meant to be secrets.

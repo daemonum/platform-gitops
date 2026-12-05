@@ -14,7 +14,9 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/foundry-system/foundry-relay/app
   components:
-    - ./../../../../components/cnpg/
+    - ./../../../../../components/cnpg/
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
 
   sourceRef:
     kind: GitRepository
@@ -27,15 +29,23 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      NAMESPACE: "foundry-system"
+      VOLSYNC_VOLUME: "data"
+      VOLSYNC_CAPACITY: "2Gi"
+      VOLSYNC_SCHEDULE: "35 * * * *"
+      VOLSYNC_UID: "1001"
+      VOLSYNC_GID: "1001"
       CNPG_DATA_STORAGE_SIZE: 4Gi
       CNPG_REPLICAS: "1"
 
   dependsOn:
     - name: infisical-operator
       namespace: security-system
-    - name: longhorn
+    - name: piraeus-cluster
       namespace: storage-system
     - name: cloudnative-pg-operator
       namespace: database-system
     - name: envoy-gateway
       namespace: network-system
+    - name: volsync
+      namespace: storage-system

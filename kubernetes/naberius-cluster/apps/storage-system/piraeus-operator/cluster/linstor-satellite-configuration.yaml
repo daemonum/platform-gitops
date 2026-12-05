@@ -1,0 +1,66 @@
+---
+# LVM config that re-enables metadata backups, since the Talos-shipped config disables them
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: talos-lvm-config
+data:
+  lvm.conf: |
+    backup {
+      backup = 1
+      archive = 1
+    }
+
+---
+# Drop systemd/DRBD-loader bits not present on Talos and relocate LVM state to /var/etc/lvm
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: talos-loader-override
+spec:
+  podTemplate:
+    spec:
+      initContainers:
+        - name: drbd-shutdown-guard
+          $patch: delete
+        - name: drbd-module-loader
+          $patch: delete
+      volumes:
+        - name: run-systemd-system
+          $patch: delete
+        - name: run-drbd-shutdown-guard
+          $patch: delete
+        - name: systemd-bus-socket
+          $patch: delete
+        - name: lib-modules
+          $patch: delete
+        - name: usr-src
+          $patch: delete
+        - name: etc-lvm
+          hostPath: null
+          configMap:
+            name: talos-lvm-config
+        - name: etc-lvm-backup
+          hostPath:
+            path: /var/etc/lvm/backup
+            type: DirectoryOrCreate
+        - name: etc-lvm-archive
+          hostPath:
+            path: /var/etc/lvm/archive
+            type: DirectoryOrCreate
+
+---
+# Thin pool on the dedicated data disk (/dev/vdb) for the linstor_thinpool storage pool
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: storage-pool
+spec:
+  storagePools:
+    - name: linstor_thinpool
+      lvmThinPool:
+        volumeGroup: linstor_thinpool
+        thinPool: thinpool
+      source:
+        hostDevices:
+          - /dev/vdb

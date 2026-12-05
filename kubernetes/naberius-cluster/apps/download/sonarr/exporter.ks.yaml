@@ -13,10 +13,17 @@ spec:
   targetNamespace: download
 
   path: ./kubernetes/naberius-cluster/apps/download/sonarr/exporter
+  components:
+    - ./../../../../../components/exportarr/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+
+  postBuild:
+    substitute:
+      APP: sonarr
+      EXPORTARR_URL: http://sonarr:8989
 
   dependsOn:
     - name: infisical-operator

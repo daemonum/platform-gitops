@@ -1,0 +1,31 @@
+---
+# Default class: two replicas, survives the loss of a single node
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: linstor-r2
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: linstor.csi.linbit.com
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+parameters:
+  linstor.csi.linbit.com/storagePool: linstor_thinpool
+  linstor.csi.linbit.com/placementCount: "2"
+  csi.storage.k8s.io/fstype: xfs
+
+---
+# Single replica: only for apps that replicate themselves, e.g. multi-instance CNPG
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: linstor-r1
+provisioner: linstor.csi.linbit.com
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+parameters:
+  linstor.csi.linbit.com/storagePool: linstor_thinpool
+  linstor.csi.linbit.com/placementCount: "1"
+  csi.storage.k8s.io/fstype: xfs

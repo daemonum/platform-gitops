@@ -1,0 +1,33 @@
+---
+# One-shot restore used as the PVC dataSourceRef; an empty repository restores an empty volume
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: ${APP}-dst
+spec:
+  trigger:
+    manual: restore-once
+  restic:
+    repository: ${APP}-volsync-secret
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: ${VOLSYNC_STORAGECLASS:=linstor-r2}
+    accessModes: [ReadWriteOnce]
+    capacity: ${VOLSYNC_CAPACITY}
+    cacheCapacity: ${VOLSYNC_CACHE_CAPACITY:=1Gi}
+    cacheStorageClassName: ${VOLSYNC_STORAGECLASS:=linstor-r2}
+    cacheAccessModes: [ReadWriteOnce]
+    cleanupCachePVC: true
+    cleanupTempPVC: true
+    enableFileDeletion: true
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: ${VOLSYNC_UID:=99}
+      runAsGroup: ${VOLSYNC_GID:=100}
+      fsGroup: ${VOLSYNC_GID:=100}
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync

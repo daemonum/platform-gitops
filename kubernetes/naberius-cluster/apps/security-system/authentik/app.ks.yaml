@@ -14,7 +14,9 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/security-system/authentik/app
   components:
-    - ./../../../../components/cnpg/
+    - ./../../../../../components/cnpg/
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
 
   sourceRef:
     kind: GitRepository
@@ -24,14 +26,23 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      NAMESPACE: "security-system"
+      VOLSYNC_VOLUME: "data"
+      VOLSYNC_CAPACITY: "5Gi"
+      VOLSYNC_ACCESSMODES: "ReadWriteMany"
+      VOLSYNC_SCHEDULE: "25 * * * *"
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "1000"
 
   dependsOn:
     - name: infisical-operator
       namespace: security-system
-    - name: longhorn
+    - name: piraeus-cluster
       namespace: storage-system
     - name: cloudnative-pg-operator
       namespace: database-system
+    - name: volsync
+      namespace: storage-system
 
   patches:
     - target:

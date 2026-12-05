@@ -10,14 +10,28 @@ spec:
   wait: true
   targetNamespace: foundry-system
   path: ./kubernetes/naberius-cluster/apps/foundry-system/foundry-vtt/app
+  components:
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+  postBuild:
+    substitute:
+      APP: foundry-vtt
+      NAMESPACE: foundry-system
+      VOLSYNC_CAPACITY: "20Gi"
+      VOLSYNC_SCHEDULE: "0 3 * * *"
+      VOLSYNC_VOLUME: data
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "100"
   dependsOn:
     - name: infisical-operator
       namespace: security-system
     - name: envoy-gateway
       namespace: network-system
-    - name: longhorn
+    - name: piraeus-cluster
+      namespace: storage-system
+    - name: volsync
       namespace: storage-system

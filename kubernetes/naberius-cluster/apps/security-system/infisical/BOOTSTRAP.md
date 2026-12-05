@@ -53,8 +53,9 @@ In Infisical, create a Machine Identity using Kubernetes Auth and configure:
 - Allowed namespace: `security-system`
 - Allowed ServiceAccount: `infisical-auth`
 
-Grant the identity read access to the `platform` project. Copy its identity ID
-and replace every `76b7524d-1825-4660-9a17-a28ec02d8c63` occurrence.
+Grant the identity read access to the `platform` project. Copy its identity ID and
+set it as the `identityId` in `kubernetes/components/infisical-auth/kustomization.yaml`
+(the single place it lives; every InfisicalSecret in the build inherits it).
 
 ## Secrets to create
 

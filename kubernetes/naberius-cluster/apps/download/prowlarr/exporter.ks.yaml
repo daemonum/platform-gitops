@@ -13,10 +13,19 @@ spec:
   targetNamespace: download
 
   path: ./kubernetes/naberius-cluster/apps/download/prowlarr/exporter
+  components:
+    - ./../../../../../components/exportarr/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+
+  postBuild:
+    substitute:
+      APP: prowlarr
+      EXPORTARR_URL: http://prowlarr.download.svc.cluster.local:9696
+      EXPORTARR_UID: "100"
+      EXPORTARR_GID: "100"
 
   dependsOn:
     - name: infisical-operator

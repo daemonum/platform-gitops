@@ -12,6 +12,8 @@ spec:
   targetNamespace: network-system
 
   path: ./kubernetes/naberius-cluster/apps/network-system/cert-manager/issuers
+  components:
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system

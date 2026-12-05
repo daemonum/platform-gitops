@@ -28,7 +28,7 @@ spec:
   values:
     # Shared storage for uploaded branding assets, application icons, and reports.
     # Authentik 2025.12+ requires writable persistent storage at /data for the
-    # file-management UI. RWX allows both the server and worker to use it.
+    # file-management UI. The ReadWriteMany PVC comes from the volsync component.
     global:
       volumeMounts:
         - name: data
@@ -139,16 +139,3 @@ spec:
     # Authentik uses CloudNativePG instead.
     postgresql:
       enabled: false
-
-    additionalObjects:
-      - apiVersion: v1
-        kind: PersistentVolumeClaim
-        metadata:
-          name: authentik-data
-        spec:
-          accessModes:
-            - ReadWriteMany
-          storageClassName: longhorn
-          resources:
-            requests:
-              storage: 5Gi

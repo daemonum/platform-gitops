@@ -11,16 +11,32 @@ spec:
   wait: true
   targetNamespace: network-system
   path: ./kubernetes/naberius-cluster/apps/network-system/technitium/app
+  components:
+    - ./../../../../../components/volsync/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+
+  postBuild:
+    substitute:
+      APP: technitium
+      NAMESPACE: network-system
+      VOLSYNC_CLAIM: config-technitium-0
+      VOLSYNC_CAPACITY: "5Gi"
+      VOLSYNC_SCHEDULE: "5 * * * *"
+      VOLSYNC_UID: "1000"
+      VOLSYNC_GID: "1000"
+
   dependsOn:
     - name: infisical-operator
       namespace: security-system
-    - name: longhorn
+    - name: piraeus-cluster
       namespace: storage-system
     - name: metallb-config
       namespace: network-system
     - name: envoy-gateway
       namespace: network-system
+    - name: volsync
+      namespace: storage-system

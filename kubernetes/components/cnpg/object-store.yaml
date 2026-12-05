@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/barmancloud.cnpg.io/objectstore_v1.json
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: ${APP}-postgres-backup
+spec:
+  retentionPolicy: ${CNPG_BACKUP_RETENTION:=30d}
+  configuration:
+    destinationPath: s3://cnpg-backups/${APP}
+    endpointURL: http://unraid.local.daemonum.net:9000
+    s3Credentials:
+      accessKeyId:
+        name: ${APP}-cnpg-s3
+        key: S3_ACCESS_KEY_ID
+      secretAccessKey:
+        name: ${APP}-cnpg-s3
+        key: S3_SECRET_ACCESS_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

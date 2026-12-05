@@ -13,7 +13,8 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/flux-system/headlamp/app
   components:
-    - ./../../../../components/oidc/
+    - ./../../../../../components/oidc/
+    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system

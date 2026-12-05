@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/postgresql.cnpg.io/scheduledbackup_v1.json
+# Nightly base backup (6-field cron, seconds first); `immediate` takes the first one right after creation
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: ${APP}-postgres
+spec:
+  schedule: "${CNPG_BACKUP_SCHEDULE:=0 0 2 * * *}"
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: ${APP}-postgres
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

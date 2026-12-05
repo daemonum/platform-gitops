@@ -1,0 +1,171 @@
+---
+# PVCs are pre-created with the StatefulSet claim names so the chart adopts the restored volumes.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-postgresql-0
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: linstor-r2
+  resources:
+    requests:
+      storage: 8Gi
+  dataSourceRef:
+    apiGroup: volsync.backube
+    kind: ReplicationDestination
+    name: infisical-postgresql-dst
+---
+# Incremental restic backup of the PostgreSQL volume to the NFS server
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: infisical-postgresql
+spec:
+  sourcePVC: data-postgresql-0
+  trigger:
+    schedule: "50 * * * *"
+  restic:
+    repository: infisical-postgresql-volsync
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: linstor-r2
+    accessModes: [ReadWriteOnce]
+    cacheCapacity: 1Gi
+    cacheStorageClassName: linstor-r2
+    cacheAccessModes: [ReadWriteOnce]
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 7
+      weekly: 4
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync
+---
+# One-shot restore used as the PVC dataSourceRef; an empty repository restores an empty volume
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: infisical-postgresql-dst
+spec:
+  trigger:
+    manual: restore-once
+  restic:
+    repository: infisical-postgresql-volsync
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: linstor-r2
+    accessModes: [ReadWriteOnce]
+    capacity: 8Gi
+    cacheCapacity: 1Gi
+    cacheStorageClassName: linstor-r2
+    cacheAccessModes: [ReadWriteOnce]
+    cleanupCachePVC: true
+    cleanupTempPVC: true
+    enableFileDeletion: true
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data-redis-master-0
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: linstor-r2
+  resources:
+    requests:
+      storage: 2Gi
+  dataSourceRef:
+    apiGroup: volsync.backube
+    kind: ReplicationDestination
+    name: infisical-redis-dst
+---
+# Incremental restic backup of the Redis volume to the NFS server
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: infisical-redis
+spec:
+  sourcePVC: redis-data-redis-master-0
+  trigger:
+    schedule: "55 * * * *"
+  restic:
+    repository: infisical-redis-volsync
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: linstor-r2
+    accessModes: [ReadWriteOnce]
+    cacheCapacity: 1Gi
+    cacheStorageClassName: linstor-r2
+    cacheAccessModes: [ReadWriteOnce]
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 7
+      weekly: 4
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync
+---
+# One-shot restore used as the PVC dataSourceRef; an empty repository restores an empty volume
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: infisical-redis-dst
+spec:
+  trigger:
+    manual: restore-once
+  restic:
+    repository: infisical-redis-volsync
+    copyMethod: Snapshot
+    volumeSnapshotClassName: linstor-snapshot
+    storageClassName: linstor-r2
+    accessModes: [ReadWriteOnce]
+    capacity: 2Gi
+    cacheCapacity: 1Gi
+    cacheStorageClassName: linstor-r2
+    cacheAccessModes: [ReadWriteOnce]
+    cleanupCachePVC: true
+    cleanupTempPVC: true
+    enableFileDeletion: true
+    moverSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+    moverVolumes:
+      - mountPath: repository
+        volumeSource:
+          nfs:
+            server: unraid.local.daemonum.net
+            path: /mnt/user/backup/volsync

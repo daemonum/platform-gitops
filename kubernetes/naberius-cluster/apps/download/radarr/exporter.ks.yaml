@@ -13,10 +13,17 @@ spec:
   targetNamespace: download
 
   path: ./kubernetes/naberius-cluster/apps/download/radarr/exporter
+  components:
+    - ./../../../../../components/exportarr/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
+
+  postBuild:
+    substitute:
+      APP: radarr
+      EXPORTARR_URL: http://radarr.download.svc.cluster.local:7878
 
   dependsOn:
     - name: infisical-operator

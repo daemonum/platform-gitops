@@ -97,7 +97,7 @@ spec:
         type: persistentVolumeClaim
         accessMode: ReadWriteOnce
         size: 1Gi
-        storageClass: longhorn
+        storageClass: linstor-r2
         advancedMounts:
           speedtest-exporter:
             speedtest-exporter:

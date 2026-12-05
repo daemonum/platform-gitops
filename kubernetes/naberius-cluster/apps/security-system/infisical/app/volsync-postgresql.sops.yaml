@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: infisical-postgresql-volsync
+type: Opaque
+stringData:
+    RESTIC_REPOSITORY: ENC[AES256_GCM,data:1XHI857u06umEnX7LHiFnrj5p7KeSaQtyxJeyS7VS/+XojZA,iv:VrChOiK/WIFjc03eDNhCVnz3lOonbqwiXrYBwqHZAi4=,tag:iozyUkoXLeSXhT0b0Xlkiw==,type:str]
+    RESTIC_PASSWORD: ENC[AES256_GCM,data:EG8fvBzav/8TIK9Y2QFntlcxXlaqRabqGbjPux+2vUQpRIintJiu4B9goatzlu19,iv:bcij8ewZLbDDptA1XyU6QPLqbyO4SOU+p1pmMQJ6aFo=,tag:nRzK3bf4/ggX/6mBs++eJQ==,type:str]
+sops:
+    kms: []
+    gcp_kms: []
+    azure_kv: []
+    hc_vault: []
+    age:
+        - recipient: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA3SjhIcDVRV3o5dU9mcEM0
+            WWlvOGZaTVFadDBtcHA4bEN6QW5nakYrN2lvCmhBUU9idFhFeDhWRlRyZCtIODNq
+            RzBTVTBrRWdqRjFUajNuWTgxbmhVd2MKLS0tIDlEZ3NudTFOVGFFSGdXdHBiNFdx
+            dW5mSUdUU0drY3ZhYU5LYU1BakJJMVEKtOnZH+AK/1Ek9lbED1edNgb75/EjIBrR
+            y+U9b72+It7qp9FyvkDoAO0gXVAqmtrs0GXvkRG5FvJ7NBUAFSzewA==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-04T22:07:21Z"
+    mac: ENC[AES256_GCM,data:VxrWDWY47MKmOzRNTL54dfWG3JKUOvha0/t7in3eGc1eTvbo7F9Mqx0QZWTzu4pSUo/oC2Y6RDxH4pmKasfEFMqdu10iRco1yj2DAie7KSQJ/xlsIs4gdaFWh6074p+csZa/W2+8OOYZhN9XkF0Ilv3OX/nqVO69kPP+tk8p7po=,iv:YbObamlzEYLnow2aZ5n8zxiQujtyrwxsjj76mkxoKwo=,tag:BkSdAJWyURxQHrQ4L0cvZg==,type:str]
+    pgp: []
+    encrypted_regex: ^(data|stringData)$
+    version: 3.9.4
