@@ -24,7 +24,7 @@ spec:
     substitute:
       APP: alertmanager
       NAMESPACE: monitoring-system
-      VOLSYNC_CLAIM: alertmanager-kube-prometheus-stack-db-alertmanager-kube-prometheus-stack-0
+      VOLSYNC_CLAIM: data-alertmanager-kube-prometheus-stack-0
       VOLSYNC_CAPACITY: "1Gi"
       VOLSYNC_SCHEDULE: "45 * * * *"
       VOLSYNC_UID: "1000"

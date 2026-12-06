@@ -53,6 +53,10 @@ spec:
             memory: 128Mi
         storage:
           volumeClaimTemplate:
+            # Short template name: the PVC is <name>-<pod>, and VolSync labels the restore snapshot with it
+            # (63-char label limit). The default name gives a 74-char PVC and the restore never completes.
+            metadata:
+              name: data
             spec:
               storageClassName: linstor-r2
               resources:
@@ -114,7 +118,7 @@ spec:
         image:
           registry: mirror.gcr.io
           repository: prompp/prompp
-          tag: 3.8.14
+          tag: 0.8.14
 
         # =======================================
         # Security
