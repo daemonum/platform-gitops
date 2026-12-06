@@ -1,13 +1,16 @@
 # platform-gitops
 
-Declarative configuration for **naberius**, a six-node bare-metal Kubernetes
-platform running on Talos Linux. Machine configuration and every workload on
+[![validate](https://github.com/daemonum/platform-gitops/actions/workflows/validate.yaml/badge.svg)](https://github.com/daemonum/platform-gitops/actions/workflows/validate.yaml)
+
+Declarative configuration for **naberius**, a six-node Kubernetes platform
+running on Talos Linux VMs on a Proxmox hypervisor. Machine configuration and every workload on
 the cluster are defined in this repository; Flux reconciles the cluster from
 `main`.
 
 | | |
 |---|---|
 | **OS** | Talos Linux 1.14 — immutable, API-managed, no SSH |
+| **Infrastructure** | Proxmox hypervisor, 6 Talos VMs |
 | **Topology** | 3 control-plane nodes (VIP-fronted API), 3 workers |
 | **Delivery** | Flux (via Flux Operator), pull-based from `main` |
 | **Networking** | Cilium (kube-proxy replacement), MetalLB L2, Envoy Gateway (Gateway API) |
@@ -25,9 +28,13 @@ the cluster are defined in this repository; Flux reconciles the cluster from
 ```mermaid
 flowchart LR
     subgraph GH["GitHub"]
+        PR["Pull request"]
+        CI["validate workflow<br/>(GitHub-hosted runner,<br/>no secrets, no cluster access)"]
         REPO["platform-gitops<br/>main"]
         ACT["Actions<br/>(self-hosted runner)"]
     end
+    PR --> CI
+    CI -->|"checks pass, merge"| REPO
     REPO -->|"Flux pulls every 1m"| FLUX["Flux controllers"]
     FLUX -->|reconcile| K8S["Kubernetes workloads"]
     REPO -->|"talos/** changes"| ACT
@@ -37,6 +44,10 @@ flowchart LR
 
 The two layers of the platform are delivered differently, on purpose:
 
+- **Every change is validated before it reaches `main`.** Pull requests run the
+  `validate` workflow on a GitHub-hosted runner with read-only permissions, no
+  secrets, and no network path to the cluster (see
+  [Working on this repository](#working-on-this-repository)).
 - **Kubernetes workloads are pulled, never pushed.** Flux watches `main` and
   converges the cluster to it. No pipeline holds Kubernetes credentials for
   day-2 changes, and nothing in `kubernetes/` is applied by hand outside
@@ -57,7 +68,7 @@ until it succeeds instead of stalling.
 
 A new cluster is built end to end by three workflows:
 
-1. **`talos-naberius-bootstrap`** — triggered when VM provisioning completes
+1. **`talos-naberius-bootstrap`** — triggered when VM provisioning on Proxmox completes
    (`repository_dispatch`). Renders and validates machine configs, applies
    them to the fresh nodes, and bootstraps etcd. Refuses to run against a
    cluster that is already bootstrapped.
@@ -72,6 +83,9 @@ A new cluster is built end to end by three workflows:
 From the moment the Flux Instance is running, everything else — storage,
 networking, secrets, identity, observability, and applications — comes from
 `kubernetes/naberius-cluster/apps/`.
+
+This path has been exercised end to end: the cluster has been rebuilt from
+empty VMs with these workflows.
 
 The helmfile reads the same `helm-release.yaml` values that Flux later uses,
 so day-0 and steady-state configuration cannot drift apart.
@@ -95,7 +109,7 @@ so day-0 and steady-state configuration cannot drift apart.
 │                   ├── app/        # OCIRepository + HelmRelease + secrets
 │                   ├── config.ks.yaml
 │                   └── config/     # CRs for the stage-1 controller (stage 2)
-├── .github/                        # Talos and Flux bootstrap workflows
+├── .github/                        # PR validation, Talos and Flux bootstrap workflows
 ├── .secrets.sops.json              # Cluster-wide encrypted variables
 └── AGENTS.md                       # Conventions and validation rules for contributors
 ```
@@ -122,13 +136,13 @@ to an application by setting a few variables in its Flux Kustomization:
 
 | Namespace | Components |
 |---|---|
-| `kube-system` | Cilium, metrics-server, Reloader |
+| `kube-system` | Cilium |
 | `flux-system` | Flux Operator, Flux Instance, Renovate, Headlamp |
 | `network-system` | Envoy Gateway, MetalLB, cert-manager, external-dns, Technitium DNS |
 | `storage-system` | Piraeus Operator (LINSTOR), snapshot-controller, VolSync |
 | `database-system` | CloudNativePG (+ barman-cloud plugin), Dragonfly Operator |
 | `security-system` | Infisical (+ secrets operator), authentik, Kyverno |
-| `monitoring-system` | kube-prometheus-stack, Grafana Operator, silence-operator; node, kube-state, blackbox, and speedtest exporters |
+| `monitoring-system` | kube-prometheus-stack, Grafana Operator, silence-operator; node, kube-state, and speedtest exporters |
 | `download`, `default`, `foundry-system` | Application workloads |
 
 ## Design decisions
@@ -169,6 +183,9 @@ empty volume.
 - Plaintext secrets never enter Git. `.sops.yaml` encrypts any matching file
   with the cluster's age key, and `.gitignore` blocks key material and
   kubeconfigs from being committed.
+- Every pull request enforces this: the SOPS guard fails if any `*.sops.*`
+  file is not encrypted, or if a `kind: Secret` with `data`/`stringData`
+  exists outside one.
 
 First-time Infisical setup is documented in
 [`infisical/BOOTSTRAP.md`](kubernetes/naberius-cluster/apps/security-system/infisical/BOOTSTRAP.md).
@@ -189,8 +206,8 @@ Kyverno validates workloads at admission:
 kube-prometheus-stack provides Prometheus and Alertmanager. Grafana runs under
 the Grafana Operator, so dashboards and datasources are custom resources in
 Git rather than state in a UI. Alerting rules cover etcd health, node memory pressure,
-OOM kills, and NAS availability, and blackbox and speedtest exporters probe
-connectivity outside the cluster. Silences are declarative through
+OOM kills, and NAS availability, and a speedtest exporter tracks internet
+connectivity from inside the cluster. Silences are declarative through
 `silence-operator`.
 
 ## Dependency updates
@@ -202,21 +219,27 @@ are never merged automatically.
 
 ## Working on this repository
 
-Tooling versions are pinned in [`mise.toml`](mise.toml). Every change to a
-Kubernetes path is validated before it is merged:
+Tooling versions are pinned in [`mise.toml`](mise.toml). Every pull request to
+`main` runs the [`validate`](.github/workflows/validate.yaml) workflow on a
+GitHub-hosted runner with read-only permissions, no secrets, and no cluster
+access:
+
+| Check | Catches |
+|---|---|
+| Flux build | Renders every Flux Kustomization with `flux build ks --dry-run` (components, patches, substitutions) and validates the output with kubeconform |
+| Namespace wiring | Broken namespace and app `kustomization.yaml` files, invalid Flux Kustomization fields |
+| dependsOn graph | Dependencies on Kustomizations that do not exist, and dependency cycles |
+| SOPS guard | Unencrypted `*.sops.*` files and plaintext Secrets anywhere else |
+| yamllint | YAML syntax errors and duplicate keys |
+
+Run the same checks locally:
 
 ```bash
-# Render an application and validate its manifests
-kubectl kustomize kubernetes/naberius-cluster/apps/<ns>/<app>/app | kubeconform -strict -summary
-
-# Render a Flux Kustomization as Flux will, including components and substitutions
-flux build ks <app> \
-  --path kubernetes/naberius-cluster/apps/<ns>/<app>/app \
-  --kustomization-file kubernetes/naberius-cluster/apps/<ns>/<app>/app.ks.yaml \
-  --dry-run | kubeconform -strict -summary
-
-# Confirm a secrets file is encrypted
-sops filestatus <file>.sops.yaml
+mise exec -- .github/scripts/flux-build.sh
+mise exec -- .github/scripts/namespace-build.sh
+mise exec -- python3 .github/scripts/check-depends-on.py
+mise exec -- .github/scripts/sops-guard.sh
+yamllint -c .github/yamllint.yaml .
 ```
 
 Conventions, schema-grounding rules, and the full validation checklist are in
@@ -231,3 +254,9 @@ Conventions, schema-grounding rules, and the full validation checklist are in
   automatically.
 - **Image signature verification** runs in Audit mode until first-party image
   builds move to GitHub Actions.
+- **Validation coverage.** kubeconform skips four kinds (VolSync
+  `ReplicationSource`/`ReplicationDestination`, `InfisicalStaticSecret`,
+  `InfisicalAuth`) because the community schemas are older than the pinned
+  CRDs, and HelmRelease values are not yet rendered against their charts.
+  Next: schemas generated from the pinned CRDs, and Helm template rendering on
+  pull requests.
