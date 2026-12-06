@@ -41,6 +41,16 @@
         "minor"
       ],
       "groupName": "Helm charts"
+    },
+    {
+      "description": "Foundry VTT: upgrades need manual steps and FOUNDRY_VERSION in the HelmRelease must match the image tag, so it is upgraded by hand",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/felddy/foundryvtt"
+      ],
+      "enabled": false
     }
   ]
 }

@@ -85,7 +85,7 @@ spec:
                 test -n "$FOUNDRY_LICENSE_KEY" || { echo 'FOUNDRY_LICENSE_KEY is required'; exit 1; }
                 exec ./entrypoint.sh resources/app/main.mjs --port=30000 --headless --noupdate --dataPath=/data
             env:
-              FOUNDRY_VERSION: "14.369"
+              FOUNDRY_VERSION: "14.371"
               FOUNDRY_HOSTNAME: foundry.daemonum.net
               FOUNDRY_PROXY_PORT: "443"
               FOUNDRY_PROXY_SSL: "true"
