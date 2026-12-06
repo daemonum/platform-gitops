@@ -24,3 +24,6 @@ spec:
   dependsOn:
     - name: cloudnative-pg-operator
       namespace: database-system
+    # the plugin chart issues its own TLS certificates
+    - name: cert-manager
+      namespace: network-system

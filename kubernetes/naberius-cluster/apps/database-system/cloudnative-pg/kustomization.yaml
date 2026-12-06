@@ -4,4 +4,4 @@ kind: Kustomization
 
 resources:
   - ./operator.ks.yaml
-# - ./plugins.ks.yaml
+  - ./plugins.ks.yaml
