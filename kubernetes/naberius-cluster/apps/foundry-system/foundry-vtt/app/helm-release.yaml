@@ -75,7 +75,7 @@ spec:
           app:
             image:
               repository: ghcr.io/felddy/foundryvtt
-              tag: 14.369
+              tag: 14.371
             # Fail closed if an empty admin secret is synchronized. Preserve
             # the upstream entrypoint and its standard Foundry arguments.
             command: [/bin/sh, -ec]

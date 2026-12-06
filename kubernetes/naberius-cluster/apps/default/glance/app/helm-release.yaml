@@ -33,7 +33,7 @@ spec:
           app:
             image:
               repository: glanceapp/glance
-              tag: v0.8.6
+              tag: v0.8.8
             env:
               TZ: America/Chicago
               SONARR_URL: http://sonarr.download.svc.cluster.local:8989
