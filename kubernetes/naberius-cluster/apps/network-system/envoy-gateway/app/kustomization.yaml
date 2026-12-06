@@ -6,8 +6,8 @@ resources:
   - ./helm-release.yaml
   - ./oci-repository.yaml
 
-  - ./local # -> local network, application access
-  - ./public # -> dedicated public Foundry HTTPS entry point
+  - ./local
+  - ./public
 
   - ./backend-traffic-policy.yaml
   - ./client-traffic-policy.yaml

@@ -31,46 +31,6 @@ spec:
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
-        # initContainers:
-        #   prepare-data:
-        #     image:
-        #       repository: ghcr.io/felddy/foundryvtt
-        #       tag: 14.369
-        #     command: [/bin/sh, -ec]
-        #     args:
-        #       - mkdir -p /data/Data/assets; test -w /data/Data
-        #     securityContext:
-        #       allowPrivilegeEscalation: false
-        #       readOnlyRootFilesystem: true
-        #       capabilities:
-        #         drop: [ALL]
-        #   gameplay-bridge:
-        #     image:
-        #       repository: registry.gitlab.com/daemonum/foundry-mcp/gameplay-bridge
-        #       tag: 78a017cf
-        #       digest: sha256:8a977689a9c0b236c50c33ec22daf2fc80aab4ac1a25850d3452da0562edb954
-        #     command: [node, -e]
-        #     args:
-        #       - |
-        #         const fs = require("fs"), crypto = require("crypto");
-        #         const root = "/data/Data/modules/foundry-rest-api";
-        #         if (JSON.parse(fs.readFileSync(root + "/module.json")).version !== "3.4.1") throw Error("Unsupported REST API module version");
-        #         const target = root + "/scripts/module.js";
-        #         const current = fs.readFileSync(target);
-        #         const hash = crypto.createHash("sha256").update(current).digest("hex");
-        #         if (hash !== "a14961df9ef5ffa1c49483daeb03ac0552e2332bb2f4ac2a3b992bafff97fd74" && !current.includes("foundry-mcp-gameplay-1")) throw Error("Unrecognized REST API module bundle");
-        #         const backup = target + ".v070-original";
-        #         if (!fs.existsSync(backup)) fs.writeFileSync(backup, current, {flag: "wx"});
-        #         const source = fs.readFileSync("/opt/mcp-module/module.js");
-        #         fs.writeFileSync(target + ".mcp-tmp", source);
-        #         fs.renameSync(target + ".mcp-tmp", target);
-        #         fs.copyFileSync("/opt/mcp-module/module.js.map", root + "/scripts/module.js.map");
-        #         console.log("Installed native gameplay bridge", crypto.createHash("sha256").update(source).digest("hex"));
-        #     securityContext:
-        #       allowPrivilegeEscalation: false
-        #       readOnlyRootFilesystem: true
-        #       capabilities:
-        #         drop: [ALL]
         containers:
           app:
             image:
@@ -86,7 +46,7 @@ spec:
                 exec ./entrypoint.sh resources/app/main.mjs --port=30000 --headless --noupdate --dataPath=/data
             env:
               FOUNDRY_VERSION: "14.371"
-              FOUNDRY_HOSTNAME: foundry.daemonum.net
+              FOUNDRY_HOSTNAME: foundry.app.daemonum.net
               FOUNDRY_PROXY_PORT: "443"
               FOUNDRY_PROXY_SSL: "true"
               FOUNDRY_UPNP: "false"

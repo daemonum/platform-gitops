@@ -27,7 +27,7 @@ spec:
     # =============================================================================================
     controller:
       enabled: true
-      logLevel: info # all, debug, info, warn, error
+      logLevel: info
       resources:
         requests:
           cpu: 20m
@@ -40,7 +40,7 @@ spec:
     # =============================================================================================
     speaker:
       enabled: true
-      logLevel: info # all, debug, info, warn, error
+      logLevel: info
 
       tolerateMaster: true #? allow scheduling on master nodes
       ignoreExcludeLB: true #? ignore the exclude-from-external-loadbalancer label

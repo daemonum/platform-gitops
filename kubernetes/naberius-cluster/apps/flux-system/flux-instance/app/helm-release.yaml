@@ -37,8 +37,7 @@ spec:
 
       kustomize:
         patches:
-          - # Increase the number of workers
-            patch: |
+          - patch: |
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --concurrent=10
@@ -49,8 +48,7 @@ spec:
               kind: Deployment
               name: (kustomize-controller|helm-controller|source-controller)
 
-          - # Increase the memory limits
-            patch: |
+          - patch: |
               apiVersion: apps/v1
               kind: Deployment
               metadata:
@@ -71,8 +69,7 @@ spec:
               kind: Deployment
               name: (kustomize-controller|helm-controller|source-controller|notification-controller)
 
-          - # Enable in-memory kustomize builds
-            patch: |
+          - patch: |
               - op: replace
                 path: /spec/template/spec/volumes/0
                 value:
@@ -83,8 +80,7 @@ spec:
               kind: Deployment
               name: kustomize-controller
 
-          - # Enable Helm repositories caching
-            patch: |
+          - patch: |
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --helm-cache-max-size=10
@@ -98,13 +94,13 @@ spec:
               kind: Deployment
               name: source-controller
 
-          - # helm-controller feature gates, in ONE flag so none can override another:
-            #   OOMWatch: near-OOM detection for Helm
-            #   DisableChartDigestTracking: no chart digest tracking
-            #   DefaultToRetryOnFailure: failed installs/upgrades retry every 5m forever and clear on success,
-            #     instead of stalling with RetriesExceeded after one failure (cold starts recover without --force)
-            # Plus near-OOM watch settings.
-            patch: |
+          # helm-controller feature gates, in ONE flag so none can override another:
+          #   OOMWatch: near-OOM detection for Helm
+          #   DisableChartDigestTracking: no chart digest tracking
+          #   DefaultToRetryOnFailure: failed installs/upgrades retry every 5m forever and clear on success,
+          #     instead of stalling with RetriesExceeded after one failure (cold starts recover without --force)
+          # Plus near-OOM watch settings.
+          - patch: |
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --feature-gates=OOMWatch=true,DisableChartDigestTracking=true,DefaultToRetryOnFailure=true
@@ -118,8 +114,7 @@ spec:
               kind: Deployment
               name: helm-controller
 
-          - # Controller-level SOPS decryption
-            patch: |
+          - patch: |
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --sops-age-secret=sops-age
@@ -127,8 +122,7 @@ spec:
               kind: Deployment
               name: kustomize-controller
 
-          - # Cancel health checks on new Kustomizations revisions
-            patch: |-
+          - patch: |-
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --feature-gates=CancelHealthCheckOnNewRevision=true

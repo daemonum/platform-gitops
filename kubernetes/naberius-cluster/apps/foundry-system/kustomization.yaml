@@ -6,6 +6,4 @@ namespace: foundry-system
 
 resources:
   - ./namespace.yaml
-  # - ./foundry-mcp
-  # - ./foundry-relay
   - ./foundry-vtt

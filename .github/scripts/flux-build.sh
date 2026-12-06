@@ -12,7 +12,7 @@ failed=0
 count=0
 
 while IFS= read -r -d '' file; do
-  dir_ns="$(cut -d/ -f4 <<<"$file")" # apps/<ns>/<app>/x.ks.yaml
+  dir_ns="$(cut -d/ -f4 <<<"$file")"
   # One TSV row per Flux Kustomization document in the file (yq e: per document).
   rows="$(yq e -o=tsv '
     select(.kind == "Kustomization" and (.apiVersion // "" | test("^kustomize\.toolkit\.fluxcd\.io/")))

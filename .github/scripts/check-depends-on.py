@@ -112,7 +112,7 @@ def main():
                 stack.pop()
                 path.pop()
             elif nxt not in nodes:
-                continue  # already reported as unresolved
+                continue
             elif color[nxt] == GREY:
                 cycle = path[path.index(nxt):] + [nxt]
                 sig = frozenset(cycle)

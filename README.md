@@ -145,6 +145,36 @@ to an application by setting a few variables in its Flux Kustomization:
 | `monitoring-system` | kube-prometheus-stack, Grafana Operator, silence-operator; node, kube-state, and speedtest exporters |
 | `download`, `default`, `foundry-system` | Application workloads |
 
+## Public access
+
+Two Envoy gateways separate private and public traffic:
+
+| Gateway | Address | Hostnames | Certificate |
+|---|---|---|---|
+| `envoy-local` | `10.13.40.250` | `*.app.local.daemonum.net` | `*.app.local.daemonum.net` |
+| `envoy-public` | `10.13.40.251` | `*.app.daemonum.net` | `*.app.daemonum.net` |
+
+- `envoy-public` has a single listener, HTTPS on TCP 443. Only HTTPRoutes from
+  `foundry-system` can attach to it, so nothing else is published by accident.
+  Foundry is `foundry.app.daemonum.net`.
+- Both wildcard certificates come from Let's Encrypt through the Cloudflare
+  DNS-01 issuer, which needs no inbound port.
+- Public DNS is managed by hand in Cloudflare: an A record to the WAN address,
+  **DNS only**, not proxied, because Cloudflare's free edge certificate does not
+  cover two levels below the domain. external-dns only manages
+  `app.local.daemonum.net`, so the private address never leaks into public DNS.
+- The UDM Pro forwards **WAN TCP 443 → 10.13.40.251:443** and nothing else: no
+  forward to `.250`, to Foundry's port 30000, or for UDP.
+
+Test from the LAN without DNS, and expect a valid certificate (no `-k`):
+
+```bash
+curl -v --resolve foundry.app.daemonum.net:443:10.13.40.251 https://foundry.app.daemonum.net/
+```
+
+To take public access offline, remove the router's port forward first, then the
+Cloudflare record, then revert the gateway in Git.
+
 ## Design decisions
 
 | Area | Chose | Over | Why |
@@ -187,8 +217,78 @@ empty volume.
   file is not encrypted, or if a `kind: Secret` with `data`/`stringData`
   exists outside one.
 
-First-time Infisical setup is documented in
-[`infisical/BOOTSTRAP.md`](kubernetes/naberius-cluster/apps/security-system/infisical/BOOTSTRAP.md).
+### First-time Infisical setup
+
+Infisical itself starts from the SOPS-encrypted Secret
+`apps/security-system/infisical/app/infisical-secrets.sops.yaml`. Applications
+then read their secrets from Infisical through Kubernetes Auth, so no Infisical
+client ID or client secret is stored in Git.
+
+1. **First login.** Before DNS and certificates exist, reach Infisical through a
+   port-forward, open `http://127.0.0.1:8080`, and create the administrator account:
+
+   ```bash
+   kubectl -n security-system port-forward service/infisical 8080:8080
+   ```
+
+2. **Project.** Create project slug `platform` with environment slug `prod`.
+
+3. **Machine identity.** The repository already creates the ServiceAccount
+   `security-system/infisical-auth`, the ClusterRoleBinding
+   `infisical-token-reviewer`, and the reviewer token Secret
+   `security-system/infisical-token-reviewer-token`. Collect the reviewer JWT
+   and the cluster CA:
+
+   ```bash
+   kubectl -n security-system get secret infisical-token-reviewer-token \
+     -o jsonpath='{.data.token}' | base64 --decode
+   kubectl -n security-system get configmap kube-root-ca.crt \
+     -o jsonpath='{.data.ca\.crt}'
+   ```
+
+   In Infisical, create a Machine Identity with Kubernetes Auth:
+
+   | Setting | Value |
+   |---|---|
+   | Kubernetes API URL | `https://kubernetes.default.svc:443` |
+   | Reviewer JWT | output of the first command |
+   | CA certificate | output of the second command |
+   | Allowed namespace | `security-system` |
+   | Allowed ServiceAccount | `infisical-auth` |
+
+   Grant it read access to the `platform` project, then store its identity ID
+   in the encrypted Secret that the default `InfisicalAuth` reads (every
+   `InfisicalStaticSecret` uses that auth):
+
+   ```bash
+   mise exec -- sops set kubernetes/naberius-cluster/apps/security-system/infisical/auth/infisical-identity.sops.yaml \
+     '["stringData"]["identityId"]' '"<identity-id>"'
+   ```
+
+4. **Secrets.** Create these paths and case-sensitive keys in `platform` /
+   `prod`. Create the Cloudflare and Technitium keys first: they unblock
+   certificates, the gateways, and DNS.
+
+   | Path | Keys |
+   |---|---|
+   | `/kubernetes/network-system/cert-manager` | `CLOUDFLARE_API_TOKEN` |
+   | `/kubernetes/network-system/technitium` | `USERNAME`, `PASSWORD` |
+   | `/kubernetes/volsync` | `RESTIC_PASSWORD` (shared by every app's backups; never change it once backups exist) |
+   | `/kubernetes/rustfs` | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (bucket `cnpg-backups`) |
+   | `/kubernetes/security-system/authentik` | `SECRET_KEY` |
+   | `/kubernetes/monitoring-system/grafana` | `ADMIN_PASSWORD`, `CLIENT_SECRET` |
+   | `/kubernetes/download/sonarr` | `API_KEY`, `CLIENT_SECRET` |
+   | `/kubernetes/download/radarr` | `API_KEY`, `CLIENT_SECRET` |
+   | `/kubernetes/download/prowlarr` | `API_KEY`, `CLIENT_SECRET` |
+   | `/kubernetes/flux-system/headlamp` | `CLIENT_SECRET` |
+   | `/kubernetes/flux-system/renovate` | `RENOVATE_GITHUB_TOKEN` (exposed to Renovate as `RENOVATE_TOKEN`) |
+   | `/kubernetes/default/glance` | `PLEX_URL`, `PLEX_TOKEN`, `SABNZBD_API_KEY`, `PROXMOX_URL`, `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN_SECRET` (the *arr API keys are read from the apps' own paths) |
+   | `/kubernetes/foundry-system/foundry-vtt` | `FOUNDRY_ADMIN_KEY`, `FOUNDRY_LICENSE_KEY`, `FOUNDRY_RELEASE_URL` (a Node.js timed URL for the version in the HelmRelease) |
+   | `/kubernetes/foundry-system/foundry-relay` | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET`, `CREDENTIALS_ENCRYPTION_KEY` |
+   | `/kubernetes/foundry-system/foundry-mcp` | `FOUNDRY_MCP_BEARER_TOKEN`, `FOUNDRY_RELAY_API_KEY`, `GITLAB_DOCKER_CONFIG_JSON` |
+
+   Once the identity ID and secrets exist, the Infisical operator creates the
+   Kubernetes Secrets on the next Flux reconciliation.
 
 ## Policy
 

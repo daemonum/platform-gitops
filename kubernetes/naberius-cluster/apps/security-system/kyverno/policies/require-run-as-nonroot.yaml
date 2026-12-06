@@ -26,7 +26,8 @@ spec:
           - resources:
               namespaces:
                 - storage-system
-          - resources: # MetalLB speaker needs root + hostNetwork + NET_RAW for L2 ARP
+          # MetalLB speaker needs root, hostNetwork and NET_RAW for L2 ARP
+          - resources:
               namespaces:
                 - network-system
               names:

@@ -11,7 +11,7 @@ failed=0
 
 is_sops_file() {
   case "$(basename "$1")" in
-    .sops.yaml) return 1 ;; # the SOPS config itself
+    .sops.yaml) return 1 ;;
     *.sops.yaml | *.sops.yml | *.sops.json) return 0 ;;
     *) return 1 ;;
   esac

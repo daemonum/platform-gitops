@@ -5,7 +5,8 @@ metadata:
   name: flux-operator
 spec:
   interval: 1h
-  prune: false # Never delete this
+  # Never set prune to true: pruning would delete the Flux Operator itself
+  prune: false
   wait: false
   targetNamespace: flux-system
 

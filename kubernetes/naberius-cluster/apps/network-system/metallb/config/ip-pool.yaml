@@ -7,6 +7,9 @@ metadata:
 spec:
   autoAssign: false
   addresses:
-    - 10.13.40.35/32 # Technitium DNS
-    - 10.13.40.250/32 # envoy-services
-    - 10.13.40.251/32 # envoy-public; verify LAN reservation before deployment
+    # Technitium DNS
+    - 10.13.40.35/32
+    # envoy-local gateway (private apps)
+    - 10.13.40.250/32
+    # envoy-public gateway (public Foundry); keep it reserved outside DHCP
+    - 10.13.40.251/32

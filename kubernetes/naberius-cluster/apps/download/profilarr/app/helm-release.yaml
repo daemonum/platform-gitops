@@ -44,7 +44,8 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /api/v1/health    # the image's real health endpoint
+                    # The image's real health endpoint
+                    path: /api/v1/health
                     port: &port 6868
               readiness: *probes
 

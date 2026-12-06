@@ -20,7 +20,3 @@ spec:
         memory: 256Mi
       limits:
         memory: 1Gi
-
-    # monitoring:
-    #   podMonitorEnabled: true
-    #   grafanaDashboard: { create: true }
