@@ -6,8 +6,8 @@
 *.swp
 *~
 
-# Secrets — nothing sensitive belongs in this repository.
-# Every secret is an ExternalSecret resolved from Vault at runtime.
+# Secrets — plaintext secrets never belong in this repository. Bootstrap material is
+# SOPS-encrypted (*.sops.yaml); application secrets come from Infisical at runtime.
 # These patterns exist to fail closed if something is ever generated locally.
 *.key
 *.pem
@@ -40,3 +40,7 @@ helmfile.lock
 .kube-linter/
 kubeconform-report.*
 *.sarif
+
+# Personal AI-assistant instructions (kept local; shared conventions live in AGENTS.md)
+CLAUDE.md
+.claude/

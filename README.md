@@ -1,158 +1,233 @@
 # platform-gitops
 
-> The desired state of a bare-metal Kubernetes platform. Flux reconciles this
-> repository into the cluster — nothing is applied by hand, and no pipeline
-> holds cluster credentials.
+Declarative configuration for **naberius**, a six-node bare-metal Kubernetes
+platform running on Talos Linux. Machine configuration and every workload on
+the cluster are defined in this repository; Flux reconciles the cluster from
+`main`.
 
-A single Talos Linux cluster running 9 namespaces of platform services:
-networking, storage, observability, identity, policy enforcement, and
-databases. Every workload is declared here as a Flux `Kustomization` and a
-Helm chart pulled from an OCI registry.
+| | |
+|---|---|
+| **OS** | Talos Linux 1.14 — immutable, API-managed, no SSH |
+| **Topology** | 3 control-plane nodes (VIP-fronted API), 3 workers |
+| **Delivery** | Flux (via Flux Operator), pull-based from `main` |
+| **Networking** | Cilium (kube-proxy replacement), MetalLB L2, Envoy Gateway (Gateway API) |
+| **Storage** | Piraeus / LINSTOR (DRBD, 2 replicas), CSI snapshots, VolSync |
+| **Databases** | CloudNativePG with barman-cloud backups to S3, Dragonfly |
+| **Secrets** | SOPS + age for bootstrap material, Infisical for applications |
+| **Identity** | authentik (OIDC SSO for platform UIs) |
+| **Policy** | Kyverno admission policies |
+| **Updates** | Renovate, in-cluster, pull requests only |
 
-## How delivery works
+---
+
+## Delivery model
 
 ```mermaid
 flowchart LR
-    GIT["Git — this repo"] -->|"sync, 1m interval"| FLUX["Flux<br/>source + kustomize<br/>+ helm controllers"]
-    FLUX -->|reconcile| CLUSTER["Talos cluster"]
-    OCI[("OCI registries<br/>ghcr / quay")] -->|"charts by digest"| FLUX
-    KYV["Kyverno<br/>admission"] -.->|"blocks unsigned<br/>or unsafe pods"| CLUSTER
+    subgraph GH["GitHub"]
+        REPO["platform-gitops<br/>main"]
+        ACT["Actions<br/>(self-hosted runner)"]
+    end
+    REPO -->|"Flux pulls every 1m"| FLUX["Flux controllers"]
+    FLUX -->|reconcile| K8S["Kubernetes workloads"]
+    REPO -->|"talos/** changes"| ACT
+    ACT -->|"talosctl apply-config (mTLS)"| TALOS["Talos machine config"]
+    OCI[("OCI registries")] -->|"Helm charts"| FLUX
 ```
 
-Flux pulls. CI does not push. There is no cluster kubeconfig in any pipeline,
-which means a compromised CI runner cannot reach the cluster — the blast
-radius of the delivery system is a git commit, not a `kubectl apply`.
+The two layers of the platform are delivered differently, on purpose:
 
-Renovate runs inside the cluster every day at 04:00 America/Chicago. It scans
-the Flux, Kubernetes, and Helmfile manifests and opens GitHub pull requests
-for dependency updates. Updates are never merged automatically.
+- **Kubernetes workloads are pulled, never pushed.** Flux watches `main` and
+  converges the cluster to it. No pipeline holds Kubernetes credentials for
+  day-2 changes, and nothing in `kubernetes/` is applied by hand outside
+  documented break-glass steps.
+- **Talos machine configuration is pushed** by a GitHub Actions workflow on a
+  self-hosted runner inside the network. Machine config has no in-cluster
+  reconciler, so a change under `talos/` triggers a render, `talosctl
+  validate`, and an mTLS `apply-config` in `auto` mode.
+
+Ordering is explicit. Each component is split into stages — install the
+controller, wait for it to become healthy, then apply the resources that
+depend on its CRDs — and the stages are chained with Flux `dependsOn` rather
+than left to reconcile retries. helm-controller runs with
+`DefaultToRetryOnFailure`, so a release that fails during a cold start retries
+until it succeeds instead of stalling.
+
+## Bootstrapping
+
+A new cluster is built end to end by three workflows:
+
+1. **`talos-naberius-bootstrap`** — triggered when VM provisioning completes
+   (`repository_dispatch`). Renders and validates machine configs, applies
+   them to the fresh nodes, and bootstraps etcd. Refuses to run against a
+   cluster that is already bootstrapped.
+2. **`flux-naberius-bootstrap`** — runs after step 1. Installs bootstrap CRDs,
+   creates the SOPS age key and Git deploy key, then uses helmfile to install
+   **Cilium → Flux Operator → Flux Instance**. The CNI has to exist before
+   anything can schedule, so it is installed ahead of the system that will
+   later manage it; Flux adopts the release afterwards.
+3. **`talos-naberius-reconcile`** — day-2: applies machine-config changes on
+   every push to `talos/`.
+
+From the moment the Flux Instance is running, everything else — storage,
+networking, secrets, identity, observability, and applications — comes from
+`kubernetes/naberius-cluster/apps/`.
+
+The helmfile reads the same `helm-release.yaml` values that Flux later uses,
+so day-0 and steady-state configuration cannot drift apart.
 
 ## Repository layout
 
 ```
-bootstrap/          Day-0 helmfile: CNI + Flux. Run once, on an empty cluster.
-talos/              Talos machine config (cluster: naberius) + node patches.
-apps/
-  <namespace>/
-    <component>/
-      kustomization.yaml     Wires the stages below
-      app.ks.yaml            Flux Kustomization — stage 1
-      app/                   OCIRepository + HelmRelease
-      config.ks.yaml         Flux Kustomization — stage 2, dependsOn stage 1
-      config/                CRs the operator from stage 1 now understands
-components/         Reusable kustomize components (cnpg, cnpg-restore, volsync, ...)
+.
+├── talos/naberius-cluster/
+│   ├── nodes.yaml                  # Node inventory (addresses from encrypted vars)
+│   ├── patches/                    # common, controlplane, worker, per-node patches
+│   └── secrets.sops.yaml           # Talos cluster secrets (encrypted)
+├── kubernetes/
+│   ├── components/                 # Reusable Kustomize components
+│   └── naberius-cluster/
+│       ├── bootstrap/              # Day-0 helmfiles: CRDs, Cilium, Flux
+│       └── apps/                   # Flux sync root
+│           └── <namespace>/
+│               └── <component>/
+│                   ├── app.ks.yaml # Flux Kustomization (stage 1)
+│                   ├── app/        # OCIRepository + HelmRelease + secrets
+│                   ├── config.ks.yaml
+│                   └── config/     # CRs for the stage-1 controller (stage 2)
+├── .github/                        # Talos and Flux bootstrap workflows
+├── .secrets.sops.json              # Cluster-wide encrypted variables
+└── AGENTS.md                       # Conventions and validation rules for contributors
 ```
 
-Every component follows the same shape, so knowing one means knowing all of
-them. The stage names vary by what the component actually is —
-`app`/`config`, `operator`/`plugins`, `app`/`policies`,
-`operator`/`instance` — but the pattern is identical: install the controller,
-wait for it to be healthy, *then* apply the custom resources that depend on
-its CRDs.
+Stage names follow what the component is — `app`/`config`,
+`operator`/`instance`, `operator`/`plugins`, `app`/`policies` — but the shape
+is the same everywhere.
 
-That ordering is enforced by Flux `dependsOn`, not by luck or retry loops.
+### Shared components
 
-## What runs here
+Cross-cutting concerns are written once as Kustomize components and attached
+to an application by setting a few variables in its Flux Kustomization:
+
+| Component | Provides |
+|---|---|
+| `volsync` | Application PVC, hourly restic backup, and automatic restore on creation |
+| `cnpg` | CloudNativePG cluster with S3 backups and credentials from Infisical |
+| `cnpg-restore` | Recovery of a CNPG cluster from its S3 backup |
+| `oidc` | OIDC client credentials for an application |
+| `authentik-client` | authentik blueprint that registers the application as an OIDC provider |
+| `exportarr` | Prometheus exporter sidecar for the *arr applications |
+
+## Platform services
 
 | Namespace | Components |
 |---|---|
-| `kube-system` | Cilium (CNI + kube-proxy replacement), metrics-server, reloader |
-| `network-system` | Envoy Gateway, MetalLB (L2), cert-manager |
-| `storage-system` | Piraeus (LINSTOR), snapshot-controller, VolSync |
-| `foundry-system` | Foundry VTT (LINSTOR game data, NFS assets), private MCP and relay |
-| `security-system` | Infisical and Kyverno |
-| `monitoring-system` | kube-prometheus-stack, Grafana operator + instance, silence-operator, and node / kube-state / blackbox / speedtest exporters |
-| `database-system` | CloudNativePG (+ barman-cloud backup plugin), Dragonfly |
-| `flux-system` | Flux Operator, Flux Instance, Headlamp |
-| `download`, `default` | Application workloads |
+| `kube-system` | Cilium, metrics-server, Reloader |
+| `flux-system` | Flux Operator, Flux Instance, Renovate, Headlamp |
+| `network-system` | Envoy Gateway, MetalLB, cert-manager, external-dns, Technitium DNS |
+| `storage-system` | Piraeus Operator (LINSTOR), snapshot-controller, VolSync |
+| `database-system` | CloudNativePG (+ barman-cloud plugin), Dragonfly Operator |
+| `security-system` | Infisical (+ secrets operator), authentik, Kyverno |
+| `monitoring-system` | kube-prometheus-stack, Grafana Operator, silence-operator; node, kube-state, blackbox, and speedtest exporters |
+| `download`, `default`, `foundry-system` | Application workloads |
 
-## Key decisions
+## Design decisions
 
-| Decision | Chose | Over | Why |
+| Area | Chose | Over | Why |
 |---|---|---|---|
-| Bootstrap order | Cilium first, via helmfile | Flux installs the CNI | No CNI means no pods, which means Flux itself cannot schedule. The CNI has to exist before the thing that manages it. Flux adopts the release afterwards. |
-| Bootstrap values | helmfile reads the same `helm-release.yaml` Flux uses | A separate day-0 values file | One source of truth. Day-0 and steady-state cannot drift apart, because they are literally the same file. |
-| Chart sources | `OCIRepository` everywhere | `HelmRepository` / index.yaml | Content-addressed, digest-pinned, no chart-index staleness, same auth path as images. |
-| Flux distribution | Flux Operator | `flux bootstrap` | The Flux install is itself declarative and version-pinned, rather than the output of a one-time CLI run nobody can reproduce. |
-| Secrets | SOPS with age for Infisical bootstrap; Infisical for applications | Plaintext Kubernetes Secrets | Only Infisical's own startup credentials are encrypted in git. The operator authenticates with Kubernetes Auth and synchronizes application secrets from Infisical. |
-| Component structure | Two-stage `dependsOn` | One flat Kustomization | Operators and their CRs cannot be applied in the same pass — the CRDs do not exist yet. Splitting the stages makes that dependency explicit instead of relying on reconcile retries. |
-| Policy | Kyverno, `Enforce` | `Audit`-only / none | An advisory policy that nothing enforces is documentation, not a control. |
+| Operating system | Talos Linux | General-purpose distro + kubeadm | No shell, no package manager, no configuration drift. The node is defined entirely by its machine config, which lives in this repository. |
+| Delivery | Pull-based Flux | CI pushing `kubectl apply` | The cluster converges to Git on its own. A compromised CI runner cannot change workloads. |
+| Flux install | Flux Operator + `FluxInstance` | `flux bootstrap` | The Flux installation is itself declarative and version-pinned, not the output of a one-time CLI run. |
+| Chart sources | `OCIRepository` wherever a chart is published as OCI | `HelmRepository` index files | Content-addressed artifacts and no index staleness. Charts only published as classic Helm repositories (Infisical, external-dns) use `HelmRepository`. |
+| Ordering | Staged Kustomizations with `dependsOn` | One flat Kustomization per app | CRDs must exist before their resources. Making that explicit removes reconcile-order races. |
+| Block storage | LINSTOR / DRBD | Longhorn | Kernel-level synchronous replication with lower overhead, thin provisioning, and CSI snapshots for VolSync. |
+| Application secrets | Infisical + `InfisicalStaticSecret` | Secrets encrypted in Git | Credentials are rotated in one place without commits. Only the material Infisical itself needs to start is encrypted with SOPS. |
+| Secret auth | Kubernetes Auth (service-account token review) | Static client ID/secret | No long-lived Infisical credential exists in the cluster or in Git. |
+| Database backups | CNPG + barman-cloud to S3 | Volume-level backups of Postgres | Point-in-time recovery and consistent base backups instead of crash-consistent disk copies. |
 
-## Supply chain
+## Data protection
 
-Kyverno runs four `ClusterPolicy` resources in `Enforce` mode — the admission
-webhook rejects the request rather than logging it:
+| Data | Mechanism | Target |
+|---|---|---|
+| Application volumes | VolSync restic, hourly, with 24 hourly / 7 daily / 4 weekly retention | NFS |
+| PostgreSQL | CloudNativePG base backups + WAL archiving (barman-cloud) | S3-compatible object storage |
+| Cluster secrets & Talos material | SOPS-encrypted in this repository | Git |
 
-- **`verify-image-signatures`** — images under `registry.gitlab.com/daemonum/*`
-  must carry a valid keyless cosign signature whose certificate identity
-  matches this org's GitLab CI pipelines, verified against Fulcio and Rekor. This is
-  the enforcement end of the signing performed in
-  [`pipeline-delivery`](https://gitlab.com/daemonum/pipeline-delivery) — an
-  unsigned image, or one signed by anything other than that workflow, cannot
-  be admitted.
-- **`disallow-privileged-containers`** — no privileged containers, including
-  init and ephemeral containers.
-- **`require-run-as-nonroot`** — `runAsNonRoot: true`, at pod or container level.
-- **`disallow-latest-tag`** — every image needs an explicit, non-`latest` tag,
-  so what is running is always traceable to a specific build.
-
-## Observability
-
-`kube-prometheus-stack` provides Prometheus and Alertmanager; Grafana is
-managed by the Grafana Operator so dashboards are CRs in git rather than
-clicked into a UI.
-
-Alerting is not limited to the cluster. `PrometheusRule` definitions cover
-etcd health, node conditions, OOM kills, and NAS availability, and dedicated
-exporters also monitor external connectivity via blackbox and speedtest
-probes. Silences are declarative too, via `silence-operator`, so a
-maintenance window is a commit rather than a click that nobody remembers
-making.
-
-## Networking and access
-
-Cilium provides the CNI and replaces kube-proxy. MetalLB provides dedicated
-L2 addresses for private Envoy (`10.13.40.250`) and the public Foundry
-gateway (`10.13.40.251`). Gateway API `HTTPRoute` resources route to services.
-The Foundry deployment adds its public application route; see the
-[deployment and rollback guide](apps/network-system/envoy-gateway/PUBLIC_GATEWAY.md)
-for validation status and the separate DNS/router steps.
-Foundry storage, required secrets, policy boundaries, and rollout checks are
-documented in the [Foundry deployment guide](apps/foundry-system/foundry-vtt/README.md).
-
-cert-manager issues certificates from Let's Encrypt using a DNS-01 solver
-against Cloudflare. The Infisical operator synchronizes its API token into a
-Kubernetes Secret.
+Volumes built from the `volsync` component are restored automatically: the
+PVC uses a VolSync `ReplicationDestination` as its data source, so on a
+rebuilt cluster each application starts with its last backup instead of an
+empty volume.
 
 ## Secrets
 
-Bootstrap Secrets are encrypted with SOPS and age. Flux's
-`kustomize-controller` decrypts them in memory using the `sops-age` Secret in
-`flux-system`. Plaintext secret values must never be committed. Infisical is
-available for application secrets after the platform is running.
+- **SOPS + age** encrypts only bootstrap material: Talos secrets, cluster
+  variables, Infisical's own startup secrets, and the Infisical machine
+  identity ID. Flux decrypts these in memory at apply time.
+- **Infisical** holds every application credential. The Infisical operator
+  authenticates with Kubernetes Auth through a shared default `InfisicalAuth`
+  and materializes `InfisicalStaticSecret` resources into Kubernetes Secrets.
+- Plaintext secrets never enter Git. `.sops.yaml` encrypts any matching file
+  with the cluster's age key, and `.gitignore` blocks key material and
+  kubeconfigs from being committed.
 
-Renovate reads `RENOVATE_GITHUB_TOKEN` from the Infisical project `platform`,
-environment `prod`, path `/kubernetes/flux-system/renovate`, and receives it as
-`RENOVATE_TOKEN`. It is a GitHub token for `daemonum/platform-gitops` that can
-push branches and open pull requests.
+First-time Infisical setup is documented in
+[`infisical/BOOTSTRAP.md`](kubernetes/naberius-cluster/apps/security-system/infisical/BOOTSTRAP.md).
 
-## Bootstrapping a cluster
+## Policy
 
-Day 0, on an empty Talos cluster:
+Kyverno validates workloads at admission:
+
+| Policy | Mode |
+|---|---|
+| `disallow-privileged-containers` | Enforce |
+| `require-run-as-nonroot` | Enforce (scoped exceptions for components that need host access, e.g. MetalLB speaker) |
+| `disallow-latest-tag` | Enforce |
+| `verify-image-signatures` | Audit — keyless cosign verification of first-party images; moves to Enforce once image signing is migrated to GitHub Actions |
+
+## Observability
+
+kube-prometheus-stack provides Prometheus and Alertmanager. Grafana runs under
+the Grafana Operator, so dashboards and datasources are custom resources in
+Git rather than state in a UI. Alerting rules cover etcd health, node memory pressure,
+OOM kills, and NAS availability, and blackbox and speedtest exporters probe
+connectivity outside the cluster. Silences are declarative through
+`silence-operator`.
+
+## Dependency updates
+
+Renovate runs inside the cluster daily at 04:00 America/Chicago. It tracks
+Helm charts, OCI artifacts, and container images across the Flux and
+Kubernetes manifests and opens pull requests against this repository. Updates
+are never merged automatically.
+
+## Working on this repository
+
+Tooling versions are pinned in [`mise.toml`](mise.toml). Every change to a
+Kubernetes path is validated before it is merged:
 
 ```bash
-helmfile --file bootstrap/helmfile.yaml apply
+# Render an application and validate its manifests
+kubectl kustomize kubernetes/naberius-cluster/apps/<ns>/<app>/app | kubeconform -strict -summary
+
+# Render a Flux Kustomization as Flux will, including components and substitutions
+flux build ks <app> \
+  --path kubernetes/naberius-cluster/apps/<ns>/<app>/app \
+  --kustomization-file kubernetes/naberius-cluster/apps/<ns>/<app>/app.ks.yaml \
+  --dry-run | kubeconform -strict -summary
+
+# Confirm a secrets file is encrypted
+sops filestatus <file>.sops.yaml
 ```
 
-That installs Cilium, then the Flux Operator, then a Flux Instance. From that
-point the cluster reconciles `apps/` from git on a 1-minute interval and
-nothing further is applied by hand.
+Conventions, schema-grounding rules, and the full validation checklist are in
+[`AGENTS.md`](AGENTS.md).
 
-## Related repositories
+## Known limitations
 
-| Repository | Role |
-|---|---|
-| [`terraform-proxmox`](https://gitlab.com/daemonum/terraform-proxmox) | Provisions the VMs this cluster runs on |
-| [`ansible-platform`](https://gitlab.com/daemonum/ansible-platform) | OS configuration and cluster bootstrap |
-| [`pipeline-delivery`](https://gitlab.com/daemonum/pipeline-delivery) | Builds, signs, and publishes images — the identity Kyverno verifies here |
-| [`terraform-azure`](https://gitlab.com/daemonum/terraform-azure) | The same platform patterns applied to AKS |
+- **ReadWriteMany restores.** LINSTOR cannot currently create a ReadWriteMany
+  volume from a snapshot (the NFS export volume conflicts with the restored
+  volume's frozen block size). The one RWX volume — authentik's file storage —
+  is therefore backed up without snapshots and restored manually rather than
+  automatically.
+- **Image signature verification** runs in Audit mode until first-party image
+  builds move to GitHub Actions.
