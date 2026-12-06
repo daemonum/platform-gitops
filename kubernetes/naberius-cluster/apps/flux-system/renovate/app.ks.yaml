@@ -16,5 +16,5 @@ spec:
     name: flux-system
     namespace: flux-system
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

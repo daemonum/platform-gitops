@@ -38,7 +38,7 @@ spec:
       CNPG_REPLICAS: "1"
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: piraeus-cluster
       namespace: storage-system

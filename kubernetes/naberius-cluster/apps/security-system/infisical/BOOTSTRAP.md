@@ -58,7 +58,7 @@ store it in the SOPS-encrypted Secret the operator's default `InfisicalAuth` rea
 (the single place it lives; every InfisicalStaticSecret uses that auth):
 
 ```bash
-mise exec -- sops set kubernetes/naberius-cluster/apps/security-system/infisical/operator/infisical-identity.sops.yaml \
+mise exec -- sops set kubernetes/naberius-cluster/apps/security-system/infisical/auth/infisical-identity.sops.yaml \
   '["stringData"]["identityId"]' '"<identity-id>"'
 ```
 

@@ -26,6 +26,6 @@ spec:
       EXPORTARR_URL: http://sonarr:8989
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: sonarr

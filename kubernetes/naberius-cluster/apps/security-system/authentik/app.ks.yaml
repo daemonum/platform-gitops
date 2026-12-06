@@ -34,7 +34,7 @@ spec:
       VOLSYNC_GID: "1000"
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: piraeus-cluster
       namespace: storage-system

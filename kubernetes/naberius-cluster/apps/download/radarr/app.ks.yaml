@@ -21,7 +21,7 @@ spec:
     namespace: flux-system
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: piraeus-cluster
       namespace: storage-system

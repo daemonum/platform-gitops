@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./app.ks.yaml
   - ./operator.ks.yaml
+  - ./auth.ks.yaml

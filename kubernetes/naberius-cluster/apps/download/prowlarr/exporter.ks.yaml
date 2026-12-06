@@ -28,6 +28,6 @@ spec:
       EXPORTARR_GID: "100"
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: prowlarr

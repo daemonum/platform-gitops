@@ -26,7 +26,7 @@ spec:
       VOLSYNC_UID: "1000"
       VOLSYNC_GID: "100"
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: envoy-gateway
       namespace: network-system

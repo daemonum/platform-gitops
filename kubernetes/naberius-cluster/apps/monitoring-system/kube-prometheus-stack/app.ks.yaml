@@ -35,5 +35,5 @@ spec:
       namespace: storage-system
     - name: volsync
       namespace: storage-system
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

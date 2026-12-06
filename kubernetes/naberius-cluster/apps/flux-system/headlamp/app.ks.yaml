@@ -27,5 +27,5 @@ spec:
   dependsOn:
     - name: authentik
       namespace: security-system
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

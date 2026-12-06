@@ -26,6 +26,6 @@ spec:
       EXPORTARR_URL: http://radarr.download.svc.cluster.local:7878
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: radarr

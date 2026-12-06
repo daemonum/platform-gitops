@@ -1,0 +1,8 @@
+---
+# Default connection every InfisicalAuth uses when it names none. The operator appends /api itself.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalConnection
+metadata:
+  name: default
+spec:
+  address: http://infisical.security-system.svc.cluster.local:8080

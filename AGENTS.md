@@ -28,7 +28,7 @@ talos/naberius-cluster/              # nodes.yaml, patches/{common,controlplane}
 - `postBuild.substitute` provides `APP` and `NAMESPACE`. Components rely on `${APP}`/`${NAMESPACE}`, so keep both set.
 - Helm charts come from `OCIRepository` (preferred) or `HelmRepository` + `HelmRelease` in `app/`.
 - App secrets use `InfisicalStaticSecret` (`secrets.infisical.com/v1beta1`, in `external-secret.yaml`), not the deprecated v1alpha1 `InfisicalSecret` or ExternalSecrets Operator.
-- An InfisicalStaticSecret sets no auth: it uses the operator's default `InfisicalAuth`/`InfisicalConnection` (chart values in `security-system/infisical/operator/`; identity ID in `infisical-identity.sops.yaml`). Each source sets `projectSlug: platform`, `environmentSlug: prod`, `secretPath`; templates use `engineVersion: v1` and `{{ .KEY.Value }}`, or `{{ (secretFrom "/path" "KEY").Value }}` to read a key from another source folder.
+- An InfisicalStaticSecret sets no auth: it uses the default `InfisicalAuth`/`InfisicalConnection` in `security-system/infisical/auth/` (identity ID in `infisical-identity.sops.yaml`), applied by the `infisical-auth` Kustomization after the operator's CRDs exist. Apps that read secrets `dependsOn` `infisical-auth`. Each source sets `projectSlug: platform`, `environmentSlug: prod`, `secretPath`; templates use `engineVersion: v1` and `{{ .KEY.Value }}`, or `{{ (secretFrom "/path" "KEY").Value }}` to read a key from another source folder.
 
 ## 2. Secrets & SOPS
 - `.sops.yaml` encrypts **any** `*.json` / `*.yaml` with a single age key. Only run `sops -e` on files that are meant to be secrets.

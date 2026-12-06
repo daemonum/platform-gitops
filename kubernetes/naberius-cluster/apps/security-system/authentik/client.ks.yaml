@@ -22,7 +22,7 @@ spec:
       APP: prowlarr
       NAMESPACE: download
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
 
 ---
@@ -49,7 +49,7 @@ spec:
       APP: radarr
       NAMESPACE: download
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
 
 ---
@@ -76,7 +76,7 @@ spec:
       APP: sonarr
       NAMESPACE: download
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
 
 ---
@@ -103,7 +103,7 @@ spec:
       APP: grafana
       NAMESPACE: monitoring-system
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
 
 ---
@@ -130,5 +130,5 @@ spec:
       APP: headlamp
       NAMESPACE: flux-system
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

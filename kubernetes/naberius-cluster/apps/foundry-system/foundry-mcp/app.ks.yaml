@@ -22,7 +22,7 @@ spec:
     substitute: {}
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system
     - name: envoy-gateway
       namespace: network-system

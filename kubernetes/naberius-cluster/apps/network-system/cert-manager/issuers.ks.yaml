@@ -22,5 +22,5 @@ spec:
 
   dependsOn:
     - name: cert-manager
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

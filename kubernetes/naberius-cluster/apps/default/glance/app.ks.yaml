@@ -21,5 +21,5 @@ spec:
     substitute: {}
 
   dependsOn:
-    - name: infisical-operator
+    - name: infisical-auth
       namespace: security-system

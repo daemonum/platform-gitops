@@ -1,0 +1,18 @@
+---
+# Default auth for every InfisicalStaticSecret that sets no infisicalAuthRef (the operator looks up
+# "default" in its own namespace). Kubernetes Auth as the infisical-auth service account; the machine
+# identity ID is in infisical-identity.sops.yaml.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalAuth
+metadata:
+  name: default
+spec:
+  method: kubernetes
+  kubernetes:
+    identityIdRef:
+      name: infisical-identity
+      namespace: security-system
+      key: identityId
+    serviceAccountRef:
+      name: infisical-auth
+      namespace: security-system
