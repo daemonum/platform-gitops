@@ -16,7 +16,6 @@ spec:
   path: ./kubernetes/naberius-cluster/apps/monitoring-system/grafana/instance
   components:
     - ./../../../../../components/volsync/
-    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system

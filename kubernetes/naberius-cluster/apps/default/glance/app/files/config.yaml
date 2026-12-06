@@ -265,7 +265,7 @@ pages:
             feeds:
               - { url: "https://kubernetes.io/feed.xml", title: Kubernetes }
               - { url: "https://www.hashicorp.com/blog/feed.xml", title: HashiCorp }
-              - { url: "https://about.gitlab.com/atom.xml", title: GitLab }
+              - { url: "https://github.blog/feed/", title: GitHub }
 
       - size: small
         widgets:
@@ -276,5 +276,5 @@ pages:
             groups:
               - title: Development
                 links:
-                  - { title: GitLab, url: "https://gitlab.com/daemonum" }
-                  - { title: GitOps, url: "https://gitlab.com/daemonum/platform-gitops" }
+                  - { title: GitHub, url: "https://github.com/daemonum" }
+                  - { title: GitOps, url: "https://github.com/daemonum/platform-gitops" }

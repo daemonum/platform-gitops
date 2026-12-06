@@ -8,13 +8,30 @@ spec:
   chart:
     spec:
       chart: secrets-operator
-      version: 0.11.11
+      version: 0.11.20
       sourceRef:
         kind: HelmRepository
         name: infisical-operator
   values:
     hostAPI: http://infisical.security-system.svc.cluster.local:8080/api
     installCRDs: true
+    # Shared Infisical connection + auth for every InfisicalStaticSecret: a resource with no
+    # infisicalAuthRef uses the InfisicalAuth named "default" in this namespace. Both are created as
+    # post-install/upgrade Helm hooks (defaultResourcesHelmHooks, on by default) so the CRDs exist first.
+    defaultInfisicalConnection:
+      enabled: true
+      address: http://infisical.security-system.svc.cluster.local:8080
+    defaultInfisicalAuth:
+      enabled: true
+      method: kubernetes
+      kubernetes:
+        identityIdRef:
+          name: infisical-identity
+          namespace: security-system
+          key: identityId
+        serviceAccountRef:
+          name: infisical-auth
+          namespace: security-system
     controllerManager:
       podSecurityContext:
         runAsNonRoot: true

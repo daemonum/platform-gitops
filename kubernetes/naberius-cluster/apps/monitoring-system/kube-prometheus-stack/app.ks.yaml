@@ -15,7 +15,6 @@ spec:
   path: ./kubernetes/naberius-cluster/apps/monitoring-system/kube-prometheus-stack/app
   components:
     - ./../../../../../components/volsync/
-    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system

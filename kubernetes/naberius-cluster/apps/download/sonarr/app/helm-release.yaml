@@ -35,7 +35,7 @@ spec:
               tag: 4.0.20.3012
             env:
               SONARR__APP__INSTANCENAME: Sonarr
-              RADARR__AUTH__APIKEY:
+              SONARR__AUTH__APIKEY:
                 valueFrom:
                   secretKeyRef:
                     name: sonarr-api-key

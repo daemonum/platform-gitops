@@ -24,7 +24,7 @@ which means a compromised CI runner cannot reach the cluster — the blast
 radius of the delivery system is a git commit, not a `kubectl apply`.
 
 Renovate runs inside the cluster every day at 04:00 America/Chicago. It scans
-the Flux, Kubernetes, and Helmfile manifests and opens GitLab merge requests
+the Flux, Kubernetes, and Helmfile manifests and opens GitHub pull requests
 for dependency updates. Updates are never merged automatically.
 
 ## Repository layout
@@ -131,11 +131,10 @@ Bootstrap Secrets are encrypted with SOPS and age. Flux's
 `flux-system`. Plaintext secret values must never be committed. Infisical is
 available for application secrets after the platform is running.
 
-Renovate reads `RENOVATE_TOKEN` from the Infisical project `platform`,
-environment `prod`, path `/kubernetes/flux-system/renovate`. It accepts a
-GitLab personal, project, or group access token with the `api` scope. The
-token's identity needs Developer access to `daemonum/platform-gitops` so it
-can create branches and merge requests.
+Renovate reads `RENOVATE_GITHUB_TOKEN` from the Infisical project `platform`,
+environment `prod`, path `/kubernetes/flux-system/renovate`, and receives it as
+`RENOVATE_TOKEN`. It is a GitHub token for `daemonum/platform-gitops` that can
+push branches and open pull requests.
 
 ## Bootstrapping a cluster
 

@@ -16,7 +16,6 @@ spec:
   components:
     - ./../../../../../components/cnpg/
     - ./../../../../../components/volsync/
-    - ./../../../../../components/infisical-auth/
 
   sourceRef:
     kind: GitRepository

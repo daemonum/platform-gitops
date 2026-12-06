@@ -1,15 +1,19 @@
-apiVersion: secrets.infisical.com/v1alpha1
-kind: InfisicalSecret
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
 metadata:
   name: cloudflare-token
 spec:
-  authentication:
-    kubernetesAuth:
-      secretsScope: {secretsPath: /kubernetes/network-system/cert-manager}
-  managedKubeSecretReferences:
-    - secretName: cloudflare-token
-      secretNamespace: network-system
+  syncOptions:
+    refreshInterval: 1m
+  sources:
+    - projectSlug: platform
+      environmentSlug: prod
+      secretPath: /kubernetes/network-system/cert-manager
+  targets:
+    - kind: Secret
+      name: cloudflare-token
+      namespace: network-system
       creationPolicy: Owner
       template:
-        includeAllSecrets: false
+        engineVersion: v1
         data: {cloudflare-token: "{{ .CLOUDFLARE_API_TOKEN.Value }}"}

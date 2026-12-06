@@ -5,7 +5,7 @@ GitOps repo for the **naberius** Talos cluster, reconciled by Flux Operator from
 ## 1. Layout
 ```
 kubernetes/
-  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, cnpg-restore, exportarr, infisical-auth, oidc, volsync
+  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, cnpg-restore, exportarr, oidc, volsync
   naberius-cluster/
     apps/                            # Flux sync root (FluxInstance sync.path)
       <namespace>/                   # namespace.yaml, grafana-folder.yaml, kustomization.yaml
@@ -27,20 +27,20 @@ talos/naberius-cluster/              # nodes.yaml, patches/{common,controlplane}
   Verify with `flux build ks ... --dry-run` (§6). A wrong depth fails only at reconcile time.
 - `postBuild.substitute` provides `APP` and `NAMESPACE`. Components rely on `${APP}`/`${NAMESPACE}`, so keep both set.
 - Helm charts come from `OCIRepository` (preferred) or `HelmRepository` + `HelmRelease` in `app/`.
-- App secrets use `InfisicalSecret` (`external-secret.yaml`), not ExternalSecrets Operator.
-- InfisicalSecrets set only `secretsScope.secretsPath` and `managedKubeSecretReferences`; the shared auth (identityId, hostAPI, project/env) comes from `components/infisical-auth/`, which must be the last entry in `spec.components`.
+- App secrets use `InfisicalStaticSecret` (`secrets.infisical.com/v1beta1`, in `external-secret.yaml`), not the deprecated v1alpha1 `InfisicalSecret` or ExternalSecrets Operator.
+- An InfisicalStaticSecret sets no auth: it uses the operator's default `InfisicalAuth`/`InfisicalConnection` (chart values in `security-system/infisical/operator/`; identity ID in `infisical-identity.sops.yaml`). Each source sets `projectSlug: platform`, `environmentSlug: prod`, `secretPath`; templates use `engineVersion: v1` and `{{ .KEY.Value }}`, or `{{ (secretFrom "/path" "KEY").Value }}` to read a key from another source folder.
 
 ## 2. Secrets & SOPS
 - `.sops.yaml` encrypts **any** `*.json` / `*.yaml` with a single age key. Only run `sops -e` on files that are meant to be secrets.
 - Encrypted files must be named `*.sops.yaml` or `.secrets.sops.json`. Never write plaintext secrets anywhere, including commits, logs, and tool output.
 - Read values with `mise exec -- sops -d <file>` only when strictly needed, and never echo the decrypted content back.
 - Edit encrypted files in place with `mise exec -- sops <file>` or `sops set`. Never decrypt to a tracked path.
-- Prefer Infisical (`InfisicalSecret`) for app credentials. Use SOPS only for bootstrap/Talos material or secrets Infisical depends on.
+- Prefer Infisical (`InfisicalStaticSecret`) for app credentials. Use SOPS only for bootstrap/Talos material or secrets Infisical depends on.
 - Versions in `.secrets.sops.json` (Talos, Kubernetes) must be full semver tags, e.g. `v1.14.7`.
 
 ## 3. Anti-Hallucination Schema Grounding
 Never guess CRD fields, Helm values, Talos keys, or CLI flags. Verify first:
-- Live CRDs: `mise exec -- kubectl explain <kind>.spec --recursive` (e.g. `helmrelease`, `kustomization.kustomize.toolkit.fluxcd.io`, `infisicalsecret`).
+- Live CRDs: `mise exec -- kubectl explain <kind>.spec --recursive` (e.g. `helmrelease`, `kustomization.kustomize.toolkit.fluxcd.io`, `infisicalstaticsecret`).
 - Helm values: `mise exec -- helm show values oci://<registry>/<chart> --version <ver>`.
 - Talos config: `mise exec -- talosctl validate --mode metal --config <rendered.yaml>` (or the docs for the pinned version, 1.14.x).
 - CLI flags: `mise exec -- <tool> <cmd> --help`.

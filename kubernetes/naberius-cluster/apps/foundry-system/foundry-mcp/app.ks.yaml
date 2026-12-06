@@ -13,8 +13,6 @@ spec:
   targetNamespace: foundry-system
 
   path: ./kubernetes/naberius-cluster/apps/foundry-system/foundry-mcp/app
-  components:
-    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system

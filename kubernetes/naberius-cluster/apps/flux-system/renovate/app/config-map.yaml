@@ -7,7 +7,7 @@ data:
   config.json: |
     {
       "platform": "github",
-      "endpoint": "https://github.com/api/v4/",
+      "endpoint": "https://api.github.com/",
       "repositories": ["daemonum/platform-gitops"],
       "onboarding": false,
       "requireConfig": "required",

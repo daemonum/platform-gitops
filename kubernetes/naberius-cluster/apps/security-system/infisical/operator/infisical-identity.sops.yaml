@@ -1,0 +1,30 @@
+# Infisical machine identity (Kubernetes Auth) used by the default InfisicalAuth. Update with:
+#   mise exec -- sops set <this file> '["stringData"]["identityId"]' '"<new-id>"'
+apiVersion: v1
+kind: Secret
+metadata:
+    name: infisical-identity
+    namespace: security-system
+type: Opaque
+stringData:
+    identityId: ENC[AES256_GCM,data:+X3CXoYIwgMvN2mkxhbW2VlEI70CnNYIDuTf53BybTCPU2rW,iv:8SSWEKYGEjGxWTcDz5LdmK0Cblz1iiMk2wrZem/9M6w=,tag:yV238JyQcadBcHhA73LjGQ==,type:str]
+sops:
+    kms: []
+    gcp_kms: []
+    azure_kv: []
+    hc_vault: []
+    age:
+        - recipient: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
+          enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBObHowSnlTNE80d3djMU8r
+            elVrbm9BRWhyazlZUGFERWRvSEdwbEhjVWxZCno1SnhTZkNlWm0yRG1UZXZuRHBP
+            SVAxaHBJM2F0ZjZQejFnREZtaHpZak0KLS0tIEVKTXJMeGZXOTVHQlBrdVp3c3J5
+            aWtlVGhvTCtFWVJZNFF2UGNqNUhWancK7PW6gnQrRADs82WpSJunM0VHqFPLZjDR
+            sRv+UqGvIvwZN8h0oyyV39XKAsFlXi3DAR/+IysHB4LeE297cotQpQ==
+            -----END AGE ENCRYPTED FILE-----
+    lastmodified: "2026-12-05T05:45:27Z"
+    mac: ENC[AES256_GCM,data:gPi3XL461/dKmrM0Qsr3osL9pULonDx26j9xAui7brB66Zd/kIBXfEIpzE46CFSX+viAuJEydixYQfuR8LfNea1ijxaan7yc5WfhpFFQy/zdq4m7JaJevHgItE/G8EMHBYY5yQyaL9JYyjK3c+gWocLh/YYGsrbmDzQ/SmT5VZo=,iv:EVUyV0bZL1/KAUxP3/pahBC/apZqGQveWvC0SktF3dA=,tag:t7jacaVMndubouzntJLNhQ==,type:str]
+    pgp: []
+    encrypted_regex: ^(data|stringData)$
+    version: 3.9.4

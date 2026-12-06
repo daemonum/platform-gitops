@@ -12,7 +12,6 @@ spec:
   path: ./kubernetes/naberius-cluster/apps/foundry-system/foundry-vtt/app
   components:
     - ./../../../../../components/volsync/
-    - ./../../../../../components/infisical-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
