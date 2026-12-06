@@ -29,7 +29,8 @@ spec:
 
     # >> IPAM CONFIGURATION
     # -----------------------------------------------------------------------------
-    enableLBIPAM: false #? MetalLB handles LoadBalancer IP allocation
+    # MetalLB handles LoadBalancer IP allocation
+    enableLBIPAM: false
     ipam:
       mode: kubernetes
 

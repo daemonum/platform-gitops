@@ -9,7 +9,7 @@ spec:
       metallb.io/loadBalancerIPs: 10.13.40.251
   listeners:
     - name: https
-      hostname: "*.app.daemonum.net"
+      hostname: "*.daemonum.net"
       protocol: HTTPS
       port: 443
       tls:

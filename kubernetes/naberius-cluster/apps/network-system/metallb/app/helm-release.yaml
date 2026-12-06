@@ -42,8 +42,10 @@ spec:
       enabled: true
       logLevel: info
 
-      tolerateMaster: true #? allow scheduling on master nodes
-      ignoreExcludeLB: true #? ignore the exclude-from-external-loadbalancer label
+      # Allow scheduling on control-plane nodes
+      tolerateMaster: true
+      # Ignore the exclude-from-external-loadbalancer node label
+      ignoreExcludeLB: true
 
       resources:
         requests:

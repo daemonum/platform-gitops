@@ -8,4 +8,4 @@ spec:
     name: letsencrypt-production
     kind: ClusterIssuer
   dnsNames:
-    - "*.app.daemonum.net"
+    - "*.daemonum.net"

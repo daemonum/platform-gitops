@@ -152,24 +152,27 @@ Two Envoy gateways separate private and public traffic:
 | Gateway | Address | Hostnames | Certificate |
 |---|---|---|---|
 | `envoy-local` | `10.13.40.250` | `*.app.local.daemonum.net` | `*.app.local.daemonum.net` |
-| `envoy-public` | `10.13.40.251` | `*.app.daemonum.net` | `*.app.daemonum.net` |
+| `envoy-public` | `10.13.40.251` | `*.daemonum.net` | `*.daemonum.net` |
 
 - `envoy-public` has a single listener, HTTPS on TCP 443. Only HTTPRoutes from
   `foundry-system` can attach to it, so nothing else is published by accident.
-  Foundry is `foundry.app.daemonum.net`.
+  Foundry is `foundry.daemonum.net`.
 - Both wildcard certificates come from Let's Encrypt through the Cloudflare
   DNS-01 issuer, which needs no inbound port.
 - Public DNS is managed by hand in Cloudflare: an A record to the WAN address,
-  **DNS only**, not proxied, because Cloudflare's free edge certificate does not
-  cover two levels below the domain. external-dns only manages
-  `app.local.daemonum.net`, so the private address never leaks into public DNS.
+  **proxied**, with SSL/TLS mode **Full (strict)**. Public names stay one level
+  below the domain because Cloudflare's free edge certificate covers only
+  `*.daemonum.net`. external-dns only manages `app.local.daemonum.net`, so the
+  private address never leaks into public DNS.
 - The UDM Pro forwards **WAN TCP 443 → 10.13.40.251:443** and nothing else: no
-  forward to `.250`, to Foundry's port 30000, or for UDP.
+  forward to `.250`, to Foundry's port 30000, or for UDP. The forward accepts
+  only Cloudflare's published IP ranges as sources, so the port is closed to
+  direct scans of the WAN address.
 
 Test from the LAN without DNS, and expect a valid certificate (no `-k`):
 
 ```bash
-curl -v --resolve foundry.app.daemonum.net:443:10.13.40.251 https://foundry.app.daemonum.net/
+curl -v --resolve foundry.daemonum.net:443:10.13.40.251 https://foundry.daemonum.net/
 ```
 
 To take public access offline, remove the router's port forward first, then the
