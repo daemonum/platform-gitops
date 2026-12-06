@@ -46,6 +46,33 @@ spec:
       namespace: storage-system
 
   patches:
+    # /data is ReadWriteMany. LINSTOR (linstor-csi 1.13 / LINSTOR 1.35) cannot create an RWX volume from a
+    # snapshot: the extra NFS volume has no block size while the restored one is frozen ("incompatible
+    # minimum I/O size"). So /data is created empty (no automatic restore) and backed up without snapshots;
+    # restore by hand with a Direct ReplicationDestination into the existing PVC when needed.
+    - target:
+        kind: PersistentVolumeClaim
+      patch: |
+        - op: remove
+          path: /spec/dataSourceRef
+    - patch: |
+        $patch: delete
+        apiVersion: volsync.backube/v1alpha1
+        kind: ReplicationDestination
+        metadata:
+          name: ${APP}-dst
+    - target:
+        kind: ReplicationSource
+      patch: |
+        - op: replace
+          path: /spec/restic/copyMethod
+          value: Direct
+        - op: remove
+          path: /spec/restic/volumeSnapshotClassName
+        - op: remove
+          path: /spec/restic/storageClassName
+        - op: remove
+          path: /spec/restic/accessModes
     - target:
         kind: HelmRelease
         name: authentik
