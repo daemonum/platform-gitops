@@ -30,6 +30,13 @@ spec:
     # Authentik 2025.12+ requires writable persistent storage at /data for the
     # file-management UI. The ReadWriteMany PVC comes from the volsync component (no auto-restore; see app.ks.yaml).
     global:
+      # One server and one worker per node: the chart's soft anti-affinity alone still let all four pods pack
+      # onto one node. The chart adds a per-component labelSelector, so server and worker spread separately.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
       volumeMounts:
         - name: data
           mountPath: /data

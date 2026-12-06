@@ -98,26 +98,22 @@ spec:
               kind: Deployment
               name: source-controller
 
-          - # Flux near OOM detection for Helm
+          - # helm-controller feature gates, in ONE flag so none can override another:
+            #   OOMWatch: near-OOM detection for Helm
+            #   DisableChartDigestTracking: no chart digest tracking
+            #   DefaultToRetryOnFailure: failed installs/upgrades retry every 5m forever and clear on success,
+            #     instead of stalling with RetriesExceeded after one failure (cold starts recover without --force)
+            # Plus near-OOM watch settings.
             patch: |
               - op: add
                 path: /spec/template/spec/containers/0/args/-
-                value: --feature-gates=OOMWatch=true
+                value: --feature-gates=OOMWatch=true,DisableChartDigestTracking=true,DefaultToRetryOnFailure=true
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --oom-watch-memory-threshold=95
               - op: add
                 path: /spec/template/spec/containers/0/args/-
                 value: --oom-watch-interval=500ms
-            target:
-              kind: Deployment
-              name: helm-controller
-
-          - # Disable chart digest tracking
-            patch: |
-              - op: add
-                path: /spec/template/spec/containers/0/args/-
-                value: --feature-gates=DisableChartDigestTracking=true
             target:
               kind: Deployment
               name: helm-controller
