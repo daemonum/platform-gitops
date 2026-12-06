@@ -1,0 +1,22 @@
+---
+# yamllint config for the PR validation workflow (.github/workflows/validate.yaml).
+# Run locally: yamllint -c .github/yamllint.yaml .
+# Relaxed on purpose: it fails on syntax errors, duplicate keys and broken
+# indentation; style nits stay warnings so the existing tree passes.
+extends: relaxed
+
+ignore-from-file: .gitignore
+
+rules:
+  # Helm values, CEL/PromQL and long URLs make line length meaningless here.
+  line-length: disable
+  # Files may or may not start with `---`.
+  document-start: disable
+  # GitHub Actions `on:` and Helm booleans are fine.
+  truthy: disable
+  # Existing manifests have these; warn until they are cleaned up, then
+  # promote to error.
+  trailing-spaces:
+    level: warning
+  new-line-at-end-of-file:
+    level: warning

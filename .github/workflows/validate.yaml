@@ -1,0 +1,101 @@
+---
+# PR validation for platform-gitops. Offline only: GitHub-hosted runner, no
+# secrets, no SOPS key, no cluster access. The single required status check
+# for branch protection is the final `validate` job.
+name: validate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Belt and braces: nothing here may talk to a cluster.
+  KUBECONFIG: /dev/null
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  flux-build:
+    name: Flux build + kubeconform
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup tools (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.2
+          install_args: flux2 kubectl sops yq
+
+      - name: Render every Flux Kustomization and validate
+        run: .github/scripts/flux-build.sh
+
+  manifests:
+    name: Namespace wiring, dependsOn, SOPS guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup tools (mise.toml)
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.2
+          install_args: flux2 kubectl sops yq
+
+      # Each check runs even if an earlier one failed, so one push reports all problems.
+      - name: Namespace wiring (kubectl kustomize + kubeconform)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/namespace-build.sh
+
+      - name: dependsOn graph (unresolved names, cycles)
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/check-depends-on.py
+
+      - name: SOPS guard (encrypted files, no plaintext Secrets)
+        if: ${{ !cancelled() }}
+        run: .github/scripts/sops-guard.sh
+
+  yamllint:
+    name: yamllint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: yamllint
+        run: pipx run --spec yamllint==1.38.0 yamllint -c .github/yamllint.yaml --no-warnings -f github .
+
+  validate:
+    name: validate
+    if: ${{ always() }}
+    needs: [flux-build, manifests, yamllint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All checks passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' >/dev/null
