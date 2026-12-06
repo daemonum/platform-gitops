@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/dictionarry-hub/profilarr
-              tag: 2.2.0
+              tag: 2.3.1
             env:
               TZ: America/Chicago
               ORIGIN: https://profilarr.app.local.daemonum.net

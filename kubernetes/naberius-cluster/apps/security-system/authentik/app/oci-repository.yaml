@@ -6,7 +6,7 @@ metadata:
 spec:
   url: oci://ghcr.io/goauthentik/helm-charts/authentik
   interval: 15m
-  ref: { tag: 2026.8.3 }
+  ref: { tag: 2026.11.0 }
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy

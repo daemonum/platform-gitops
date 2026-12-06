@@ -23,7 +23,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: technitium
-          image: docker.io/technitium/dns-server:15.5.1
+          image: docker.io/technitium/dns-server:15.6.2
           env:
             - name: DNS_SERVER_DOMAIN
               value: ns1.app.local.daemonum.net
