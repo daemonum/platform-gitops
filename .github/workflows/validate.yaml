@@ -38,7 +38,7 @@ jobs:
       - name: Setup tools (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.4
+          version: 2026.12.5
           install_args: flux2 kubectl sops yq
 
       - name: Render every Flux Kustomization and validate
@@ -57,7 +57,7 @@ jobs:
       - name: Setup tools (mise.toml)
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: 2026.12.4
+          version: 2026.12.5
           install_args: flux2 kubectl sops yq
 
       # Each check runs even if an earlier one failed, so one push reports all problems.
