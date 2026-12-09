@@ -51,6 +51,24 @@
         "ghcr.io/felddy/foundryvtt"
       ],
       "enabled": false
+    },
+    {
+      "description": "Group non-major CLI tooling and GitHub Actions updates weekly; automerge after CI passes",
+      "matchManagers": [
+        "mise",
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "tooling",
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "automerge": true,
+      "automergeType": "pr"
     }
   ]
 }
