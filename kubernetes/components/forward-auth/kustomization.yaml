@@ -4,3 +4,4 @@ kind: Component
 
 resources:
   - security-policy.yaml
+  - http-route.yaml
