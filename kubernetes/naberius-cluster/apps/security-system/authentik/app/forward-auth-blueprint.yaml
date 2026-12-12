@@ -1,0 +1,37 @@
+---
+# Forward auth blueprint for radarr. Mounted by the authentik chart via
+# values.blueprints.configMaps (see helm-release.yaml). Names are literal because flux postBuild
+# substitutes APP=authentik for this Kustomization.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-forward-auth-blueprint
+data:
+  blueprint.yaml: |
+    version: 1
+    metadata:
+      name: forward-auth
+    entries:
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: radarr-forward-auth
+        attrs:
+          name: radarr-forward-auth
+          mode: forward_single
+          external_host: https://radarr.app.local.daemonum.net
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: radarr }
+        attrs:
+          name: radarr
+          slug: radarr
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, radarr-forward-auth]]
+      - model: authentik_outposts.outpost
+        state: present
+        identifiers: { name: authentik Embedded Outpost }
+        attrs:
+          providers:
+            - !Find [authentik_providers_proxy.proxyprovider, [name, radarr-forward-auth]]

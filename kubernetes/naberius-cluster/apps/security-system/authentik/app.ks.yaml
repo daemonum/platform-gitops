@@ -93,13 +93,6 @@ spec:
       patch: |
         - op: add
           path: /spec/values/blueprints/secrets/-
-          value: radarr-authentik-blueprint
-    - target:
-        kind: HelmRelease
-        name: authentik
-      patch: |
-        - op: add
-          path: /spec/values/blueprints/secrets/-
           value: sonarr-authentik-blueprint
     - target:
         kind: HelmRelease
