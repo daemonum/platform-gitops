@@ -80,24 +80,3 @@ spec:
         - op: add
           path: /spec/values/blueprints/secrets/-
           value: grafana-authentik-blueprint
-    - target:
-        kind: HelmRelease
-        name: authentik
-      patch: |
-        - op: add
-          path: /spec/values/blueprints/secrets/-
-          value: prowlarr-authentik-blueprint
-    - target:
-        kind: HelmRelease
-        name: authentik
-      patch: |
-        - op: add
-          path: /spec/values/blueprints/secrets/-
-          value: sonarr-authentik-blueprint
-    - target:
-        kind: HelmRelease
-        name: authentik
-      patch: |
-        - op: add
-          path: /spec/values/blueprints/secrets/-
-          value: headlamp-authentik-blueprint
