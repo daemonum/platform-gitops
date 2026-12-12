@@ -72,6 +72,10 @@ spec:
     server:
       replicas: 2
 
+      pdb:
+        enabled: true
+        minAvailable: 1
+
       resources:
         requests:
           cpu: 100m
@@ -115,6 +119,10 @@ spec:
     # =============================================================================================
     worker:
       replicas: 2
+
+      pdb:
+        enabled: true
+        minAvailable: 1
 
       resources:
         requests:
