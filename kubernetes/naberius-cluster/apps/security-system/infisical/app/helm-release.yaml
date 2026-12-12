@@ -28,7 +28,7 @@ spec:
       replicaCount: 1
       image:
         repository: infisical/infisical
-        tag: v0.167.23
+        tag: v0.167.26
       podSecurityContext:
         runAsNonRoot: true
         runAsUser: 1001
