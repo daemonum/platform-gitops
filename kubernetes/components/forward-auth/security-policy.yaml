@@ -1,0 +1,44 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.envoyproxy.io/backend_v1alpha1.json
+# Internal, cluster-local Authentik outpost endpoint. Plain HTTP on port 80 (service targetPort 9000),
+# so no BackendTLSPolicy is required here.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: "${APP}-authentik-outpost"
+spec:
+  endpoints:
+    - fqdn:
+        hostname: authentik-server.security-system.svc.cluster.local
+        port: 80
+---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Forward auth against the Authentik embedded outpost. Mirrors the upstream Envoy ext_authz reference
+# (tests/e2e/proxy_forward_auth/envoy_single/envoy.yaml):
+#   path_prefix /outpost.goauthentik.io/auth/envoy -> http.path (original path is appended)
+#   authorization_request.allowed_headers cookie  -> headersToExtAuth
+#   authorization_response.allowed_upstream_headers prefix x-authentik- -> headersToBackend
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: "${APP}-forward-auth"
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: "${APP}"
+  extAuth:
+    headersToExtAuth:
+      - cookie
+    failOpen: false
+    http:
+      backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: "${APP}-authentik-outpost"
+          port: 80
+      path: /outpost.goauthentik.io/auth/envoy
+      headersToBackend:
+        - x-authentik-username
+        - x-authentik-groups
+        - x-authentik-email
