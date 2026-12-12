@@ -29,9 +29,14 @@ data:
           name: radarr
           slug: radarr
           provider: !Find [authentik_providers_proxy.proxyprovider, [name, radarr-forward-auth]]
+      - model: authentik_providers_oauth2.oauth2provider
+        state: absent
+        identifiers: { name: radarr-provider }
+      # This providers list replaces the outpost provider list on every apply; every forward-auth app
+      # must be added here, and no other blueprint may manage the embedded outpost.
       - model: authentik_outposts.outpost
         state: present
-        identifiers: { name: authentik Embedded Outpost }
+        identifiers: { managed: goauthentik.io/outposts/embedded }
         attrs:
           providers:
             - !Find [authentik_providers_proxy.proxyprovider, [name, radarr-forward-auth]]
