@@ -6,6 +6,7 @@ resources:
   - ./helm-release.yaml
   - ./oci-repository.yaml
   - ./external-secret.yaml
+  - ./forward-auth-blueprint.yaml
 
 patchesStrategicMerge:
   - ./patches/cnpg.yaml

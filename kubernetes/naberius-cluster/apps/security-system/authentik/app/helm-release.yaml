@@ -62,6 +62,8 @@ spec:
         user: authentik
 
     blueprints:
+      configMaps:
+        - authentik-forward-auth-blueprint
       secrets: []
       
     # =============================================================================================
