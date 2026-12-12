@@ -13,7 +13,7 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/download/prowlarr/app
   components:
-    - ./../../../../../components/oidc/
+    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
