@@ -13,7 +13,7 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/download/radarr/app
   components:
-    - ./../../../../../components/oidc/
+    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
