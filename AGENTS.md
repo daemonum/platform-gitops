@@ -5,7 +5,7 @@ GitOps repo for the **naberius** Talos cluster, reconciled by Flux Operator from
 ## 1. Layout
 ```
 kubernetes/
-  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, cnpg-restore, exportarr, oidc, volsync
+  components/<name>/                 # Shared Kustomize components: authentik-client, cnpg, cnpg-restore, exportarr, forward-auth, volsync
   naberius-cluster/
     apps/                            # Flux sync root (FluxInstance sync.path)
       <namespace>/                   # namespace.yaml, grafana-folder.yaml, kustomization.yaml

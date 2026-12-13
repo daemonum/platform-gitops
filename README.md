@@ -128,9 +128,9 @@ to an application by setting a few variables in its Flux Kustomization:
 | `volsync` | Application PVC, hourly restic backup, and automatic restore on creation |
 | `cnpg` | CloudNativePG cluster with S3 backups and credentials from Infisical |
 | `cnpg-restore` | Recovery of a CNPG cluster from its S3 backup |
-| `oidc` | OIDC client credentials for an application |
 | `authentik-client` | authentik blueprint that registers the application as an OIDC provider |
 | `exportarr` | Prometheus exporter sidecar for the *arr applications |
+| `forward-auth` | Authentik forward auth for an app HTTPRoute (Envoy Gateway ext auth to the embedded outpost, plus an outpost route) |
 
 ## Platform services
 
