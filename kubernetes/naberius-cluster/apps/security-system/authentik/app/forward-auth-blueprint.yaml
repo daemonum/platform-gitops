@@ -1,7 +1,8 @@
 ---
 # Forward auth blueprint for radarr, sonarr, prowlarr and headlamp. Mounted by the authentik chart via
 # values.blueprints.configMaps (see helm-release.yaml). Names are literal because flux postBuild
-# substitutes APP=authentik for this Kustomization.
+# substitutes APP=authentik for this Kustomization. Every forward-auth provider sets
+# access_token_validity hours=12, which is the app session lifetime.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -20,6 +21,7 @@ data:
           name: radarr-forward-auth
           mode: forward_single
           external_host: https://radarr.app.local.daemonum.net
+          access_token_validity: hours=12
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       - model: authentik_core.application
@@ -40,6 +42,7 @@ data:
           name: sonarr-forward-auth
           mode: forward_single
           external_host: https://sonarr.app.local.daemonum.net
+          access_token_validity: hours=12
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       - model: authentik_core.application
@@ -60,6 +63,7 @@ data:
           name: prowlarr-forward-auth
           mode: forward_single
           external_host: https://prowlarr.app.local.daemonum.net
+          access_token_validity: hours=12
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       - model: authentik_core.application
@@ -80,6 +84,7 @@ data:
           name: headlamp-forward-auth
           mode: forward_single
           external_host: https://headlamp.app.local.daemonum.net
+          access_token_validity: hours=12
           authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
           invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       - model: authentik_core.application

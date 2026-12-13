@@ -72,6 +72,12 @@ spec:
     server:
       replicas: 2
 
+      # If both server pods are unready, a node drain blocks on this budget:
+      # delete the stuck pod, or drain with --disable-eviction.
+      pdb:
+        enabled: true
+        minAvailable: 1
+
       resources:
         requests:
           cpu: 100m
@@ -115,6 +121,12 @@ spec:
     # =============================================================================================
     worker:
       replicas: 2
+
+      # If both worker pods are unready, a node drain blocks on this budget:
+      # delete the stuck pod, or drain with --disable-eviction.
+      pdb:
+        enabled: true
+        minAvailable: 1
 
       resources:
         requests:
