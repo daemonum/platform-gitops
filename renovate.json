@@ -4,7 +4,16 @@
     "config:recommended"
   ],
   "timezone": "America/Chicago",
-  "dependencyDashboard": true,
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "labels": [
     "dependencies"
   ],
@@ -53,7 +62,7 @@
       "enabled": false
     },
     {
-      "description": "Group non-major CLI tooling and GitHub Actions updates weekly; automerge after CI passes",
+      "description": "Group non-major CLI tooling and GitHub Actions updates; automerge after CI passes",
       "matchManagers": [
         "mise",
         "github-actions"
@@ -64,9 +73,6 @@
         "digest"
       ],
       "groupName": "tooling",
-      "schedule": [
-        "before 6am on monday"
-      ],
       "automerge": true,
       "automergeType": "pr"
     }
