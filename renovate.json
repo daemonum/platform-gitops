@@ -8,7 +8,9 @@
     "before 6am on monday"
   ],
   "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
   "dependencyDashboard": {
     "enabled": true
   },
