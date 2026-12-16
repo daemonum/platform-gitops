@@ -43,6 +43,7 @@ spec:
       api_url: https://auth.app.local.daemonum.net/application/o/userinfo/
       allow_sign_up: "true"
       use_pkce: "true"
+      signout_redirect_url: https://auth.app.local.daemonum.net/application/o/grafana/end-session/
       role_attribute_path: "contains(groups[*], 'grafana-admins') && 'Admin' || 'Viewer'"
 
   deployment:

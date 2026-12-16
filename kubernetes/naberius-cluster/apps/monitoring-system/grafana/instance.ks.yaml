@@ -15,7 +15,6 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/monitoring-system/grafana/instance
   components:
-    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
@@ -26,8 +25,6 @@ spec:
     substitute:
       APP: "grafana"
       NAMESPACE: "monitoring-system"
-      AUTH_ROUTE: "grafana-httproute"
-      AUTH_HOST: "grafana"
       VOLSYNC_VOLUME: "pvc"
       VOLSYNC_CAPACITY: "4Gi"
       VOLSYNC_SCHEDULE: "15 * * * *"
@@ -36,8 +33,6 @@ spec:
 
   dependsOn:
     - name: grafana-operator
-    - name: authentik
-      namespace: security-system
     - name: infisical-auth
       namespace: security-system
     - name: volsync
