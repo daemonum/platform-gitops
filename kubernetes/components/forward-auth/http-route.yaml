@@ -2,9 +2,10 @@
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/gateway.networking.k8s.io/httproute_v1.json
 # Dedicated route for the outpost's own endpoints (/outpost.goauthentik.io/start, /callback, ...).
 # It mirrors the upstream Envoy example, which routes this prefix to the outpost cluster and disables
-# ext_authz for it (ExtAuthzPerRoute). The forward-auth SecurityPolicy targets only HTTPRoute ${APP},
-# and a longer PathPrefix wins over that route's "/"-style match, so these requests never reach
-# ext auth and are served by the outpost instead of the app.
+# ext_authz for it (ExtAuthzPerRoute). The forward-auth SecurityPolicy targets only HTTPRoute
+# ${AUTH_ROUTE}, and a longer PathPrefix wins over that route's "/"-style match, so these
+# requests never reach ext auth and are served by the outpost instead of the app.
+# AUTH_HOST is the leftmost hostname label (set it in every Kustomization; Flux postBuild has no nested defaults).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -16,7 +17,7 @@ spec:
       name: envoy-local
       namespace: network-system
   hostnames:
-    - "${APP}.app.local.daemonum.net"
+    - "${AUTH_HOST}.app.local.daemonum.net"
   rules:
     - matches:
         - path:

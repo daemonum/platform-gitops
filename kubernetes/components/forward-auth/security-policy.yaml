@@ -18,6 +18,7 @@ spec:
 #   path_prefix /outpost.goauthentik.io/auth/envoy -> http.path (original path is appended)
 #   authorization_request.allowed_headers cookie  -> headersToExtAuth
 #   authorization_response.allowed_upstream_headers prefix x-authentik- -> headersToBackend
+# AUTH_ROUTE names the HTTPRoute to protect (set it in every Kustomization; Flux postBuild has no nested defaults).
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -26,7 +27,7 @@ spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: "${APP}"
+      name: "${AUTH_ROUTE}"
   extAuth:
     headersToExtAuth:
       - cookie
