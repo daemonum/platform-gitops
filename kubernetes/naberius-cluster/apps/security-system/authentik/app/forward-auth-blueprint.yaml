@@ -1,8 +1,10 @@
 ---
-# Forward auth blueprint for radarr, sonarr, prowlarr and headlamp. Mounted by the authentik chart via
+# Forward auth blueprint for radarr, sonarr, prowlarr, headlamp, sabnzbd, profilarr, glance, grafana,
+# flux-operator, technitium, hubble, prometheus and alertmanager. Mounted by the authentik chart via
 # values.blueprints.configMaps (see helm-release.yaml). Names are literal because flux postBuild
 # substitutes APP=authentik for this Kustomization. Every forward-auth provider sets
-# access_token_validity hours=12, which is the app session lifetime.
+# access_token_validity hours=12, which is the app session lifetime. Grafana's forward-auth
+# application uses slug grafana-forward-auth because its OIDC application already owns slug grafana.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -97,6 +99,168 @@ data:
       - model: authentik_providers_oauth2.oauth2provider
         state: absent
         identifiers: { name: headlamp-provider }
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: sabnzbd-forward-auth
+        attrs:
+          name: sabnzbd-forward-auth
+          mode: forward_single
+          external_host: https://sabnzbd.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: sabnzbd }
+        attrs:
+          name: sabnzbd
+          slug: sabnzbd
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, sabnzbd-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: profilarr-forward-auth
+        attrs:
+          name: profilarr-forward-auth
+          mode: forward_single
+          external_host: https://profilarr.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: profilarr }
+        attrs:
+          name: profilarr
+          slug: profilarr
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, profilarr-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: glance-forward-auth
+        attrs:
+          name: glance-forward-auth
+          mode: forward_single
+          external_host: https://glance.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: glance }
+        attrs:
+          name: glance
+          slug: glance
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, glance-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: grafana-forward-auth
+        attrs:
+          name: grafana-forward-auth
+          mode: forward_single
+          external_host: https://grafana.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: grafana-forward-auth }
+        attrs:
+          name: grafana-forward-auth
+          slug: grafana-forward-auth
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, grafana-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: flux-operator-forward-auth
+        attrs:
+          name: flux-operator-forward-auth
+          mode: forward_single
+          external_host: https://flux.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: flux-operator }
+        attrs:
+          name: flux-operator
+          slug: flux-operator
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, flux-operator-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: technitium-forward-auth
+        attrs:
+          name: technitium-forward-auth
+          mode: forward_single
+          external_host: https://dns.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: technitium }
+        attrs:
+          name: technitium
+          slug: technitium
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, technitium-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: hubble-forward-auth
+        attrs:
+          name: hubble-forward-auth
+          mode: forward_single
+          external_host: https://hubble.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: hubble }
+        attrs:
+          name: hubble
+          slug: hubble
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, hubble-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: prometheus-forward-auth
+        attrs:
+          name: prometheus-forward-auth
+          mode: forward_single
+          external_host: https://prometheus.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: prometheus }
+        attrs:
+          name: prometheus
+          slug: prometheus
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, prometheus-forward-auth]]
+      - model: authentik_providers_proxy.proxyprovider
+        state: present
+        identifiers:
+          name: alertmanager-forward-auth
+        attrs:
+          name: alertmanager-forward-auth
+          mode: forward_single
+          external_host: https://alertmanager.app.local.daemonum.net
+          access_token_validity: hours=12
+          authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+          invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      - model: authentik_core.application
+        state: present
+        identifiers: { slug: alertmanager }
+        attrs:
+          name: alertmanager
+          slug: alertmanager
+          provider: !Find [authentik_providers_proxy.proxyprovider, [name, alertmanager-forward-auth]]
       # This providers list replaces the outpost provider list on every apply; every forward-auth app
       # must be added here, and no other blueprint may manage the embedded outpost.
       - model: authentik_outposts.outpost
@@ -108,3 +272,12 @@ data:
             - !Find [authentik_providers_proxy.proxyprovider, [name, sonarr-forward-auth]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, prowlarr-forward-auth]]
             - !Find [authentik_providers_proxy.proxyprovider, [name, headlamp-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, sabnzbd-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, profilarr-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, glance-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, grafana-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, flux-operator-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, technitium-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, hubble-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, prometheus-forward-auth]]
+            - !Find [authentik_providers_proxy.proxyprovider, [name, alertmanager-forward-auth]]
