@@ -11,6 +11,5 @@ spec:
   targets:
     staticConfig:
       static:
-        - https://grafana.app.local.daemonum.net
         - https://prometheus.app.local.daemonum.net
         - https://alertmanager.app.local.daemonum.net
