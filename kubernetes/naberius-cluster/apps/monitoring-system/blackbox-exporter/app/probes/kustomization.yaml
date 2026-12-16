@@ -6,3 +6,4 @@ resources:
   - ./nfs.yaml
   - ./ping.yaml
   - ./http.yaml
+  - ./http-forward-auth.yaml

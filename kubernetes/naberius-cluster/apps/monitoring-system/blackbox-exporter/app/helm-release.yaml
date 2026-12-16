@@ -36,6 +36,16 @@ spec:
             follow_redirects: true
             preferred_ip_protocol: ip4
 
+        # Unauthenticated requests behind forward auth get a 302 to the Authentik login.
+        http_forward_auth:
+          prober: http
+          timeout: 5s
+          http:
+            valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+            follow_redirects: false
+            valid_status_codes: [302]
+            preferred_ip_protocol: ip4
+
         icmp:
           prober: icmp
           timeout: 5s
