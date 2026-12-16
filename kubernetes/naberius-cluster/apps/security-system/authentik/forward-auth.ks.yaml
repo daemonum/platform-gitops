@@ -1,9 +1,12 @@
 ---
+# yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# Runbook: these routes use failOpen false, so if Authentik or its outpost is down the protected UIs
+# (including dns, flux and hubble) return errors. Recover by suspending the matching
+# *-forward-auth Kustomization or deleting the <app>-forward-auth SecurityPolicy.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: hubble-forward-auth
-  namespace: flux-system
 spec:
   interval: 1m
   retryInterval: 1m
@@ -34,7 +37,6 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: prometheus-forward-auth
-  namespace: flux-system
 spec:
   interval: 1m
   retryInterval: 1m
@@ -65,7 +67,6 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: alertmanager-forward-auth
-  namespace: flux-system
 spec:
   interval: 1m
   retryInterval: 1m
@@ -96,7 +97,6 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: flux-operator-forward-auth
-  namespace: flux-system
 spec:
   interval: 1m
   retryInterval: 1m
@@ -127,7 +127,6 @@ apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: technitium-forward-auth
-  namespace: flux-system
 spec:
   interval: 1m
   retryInterval: 1m

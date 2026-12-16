@@ -31,6 +31,7 @@ spec:
   extAuth:
     headersToExtAuth:
       - cookie
+    # failOpen false: if Authentik or its outpost is down, protected UIs return errors; suspend the *-forward-auth Kustomization or delete the <app>-forward-auth SecurityPolicy.
     failOpen: false
     http:
       backendRefs:
