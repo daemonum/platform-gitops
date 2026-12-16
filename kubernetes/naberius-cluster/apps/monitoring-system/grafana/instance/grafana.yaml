@@ -33,6 +33,7 @@ spec:
 
     auth.generic_oauth:
       enabled: "true"
+      auto_login: "true"
       name: Authentik
       client_id: grafana
       client_secret: ${AUTH_CLIENT_SECRET}

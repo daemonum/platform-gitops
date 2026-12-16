@@ -11,15 +11,23 @@ spec:
   targetNamespace: flux-system
 
   path: ./kubernetes/naberius-cluster/apps/flux-system/flux-operator/app
+  components:
+    - ./../../../../../components/forward-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
 
   postBuild:
-    substitute: {}
+    substitute:
+      APP: flux-operator
+      NAMESPACE: flux-system
+      AUTH_ROUTE: flux-operator
+      AUTH_HOST: flux
 
-  dependsOn: []
+  dependsOn:
+    - name: authentik
+      namespace: security-system
   commonMetadata:
     labels:
       app.kubernetes.io/name: flux-operator

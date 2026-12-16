@@ -12,14 +12,22 @@ spec:
   targetNamespace: default
 
   path: ./kubernetes/naberius-cluster/apps/default/glance/app
+  components:
+    - ./../../../../../components/forward-auth/
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-    
+
   postBuild:
-    substitute: {}
+    substitute:
+      APP: glance
+      NAMESPACE: default
+      AUTH_ROUTE: glance
+      AUTH_HOST: glance
 
   dependsOn:
+    - name: authentik
+      namespace: security-system
     - name: infisical-auth
       namespace: security-system

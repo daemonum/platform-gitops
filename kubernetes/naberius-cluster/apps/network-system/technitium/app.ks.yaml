@@ -12,6 +12,7 @@ spec:
   targetNamespace: network-system
   path: ./kubernetes/naberius-cluster/apps/network-system/technitium/app
   components:
+    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
@@ -22,6 +23,8 @@ spec:
     substitute:
       APP: technitium
       NAMESPACE: network-system
+      AUTH_ROUTE: technitium
+      AUTH_HOST: dns
       VOLSYNC_CLAIM: config-technitium-0
       VOLSYNC_CAPACITY: "5Gi"
       VOLSYNC_SCHEDULE: "5 * * * *"
@@ -29,6 +32,8 @@ spec:
       VOLSYNC_GID: "1000"
 
   dependsOn:
+    - name: authentik
+      namespace: security-system
     - name: infisical-auth
       namespace: security-system
     - name: piraeus-cluster
