@@ -1,8 +1,9 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.mirceanton.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 # Runbook: these routes use failOpen false, so if Authentik or its outpost is down the protected UIs
-# (including dns, flux and hubble) return errors. Recover by suspending the matching
+# (including hubble, prometheus and alertmanager) return errors. Recover by suspending the matching
 # *-forward-auth Kustomization or deleting the <app>-forward-auth SecurityPolicy.
+# Technitium and the Flux Operator web UI are not here: they use their own OIDC login.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -91,63 +92,3 @@ spec:
       namespace: security-system
     - name: kube-prometheus-stack
       namespace: monitoring-system
-
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: flux-operator-forward-auth
-spec:
-  interval: 1m
-  retryInterval: 1m
-  timeout: 10m
-  prune: true
-  wait: true
-  targetNamespace: flux-system
-
-  path: ./kubernetes/naberius-cluster/apps/security-system/authentik/forward-auth
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  postBuild:
-    substitute:
-      APP: flux-operator
-      NAMESPACE: flux-system
-      AUTH_ROUTE: flux-operator
-      AUTH_HOST: flux
-  dependsOn:
-    - name: authentik
-      namespace: security-system
-    - name: flux-operator
-      namespace: flux-system
-
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: technitium-forward-auth
-spec:
-  interval: 1m
-  retryInterval: 1m
-  timeout: 10m
-  prune: true
-  wait: true
-  targetNamespace: network-system
-
-  path: ./kubernetes/naberius-cluster/apps/security-system/authentik/forward-auth
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-    namespace: flux-system
-  postBuild:
-    substitute:
-      APP: technitium
-      NAMESPACE: network-system
-      AUTH_ROUTE: technitium
-      AUTH_HOST: dns
-  dependsOn:
-    - name: authentik
-      namespace: security-system
-    - name: technitium
-      namespace: network-system
