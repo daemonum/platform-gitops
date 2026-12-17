@@ -23,4 +23,5 @@ spec:
         cpu: null
         memory: 1Gi
     web:
+      configSecretName: flux-operator-web-config
       networkPolicy: { create: false }
