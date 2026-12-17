@@ -12,5 +12,8 @@ generatorOptions:
 
 configMapGenerator:
   - name: glance-config
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
       - config.yml=files/config.yaml

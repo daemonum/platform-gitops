@@ -13,6 +13,7 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/download/profilarr/app
   components:
+    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
@@ -23,12 +24,16 @@ spec:
     substitute:
       APP: profilarr
       NAMESPACE: download
+      AUTH_ROUTE: profilarr
+      AUTH_HOST: profilarr
       VOLSYNC_CAPACITY: "2Gi"
       VOLSYNC_SCHEDULE: "30 * * * *"
       VOLSYNC_UID: "1000"
       VOLSYNC_GID: "1000"
 
   dependsOn:
+    - name: authentik
+      namespace: security-system
     - name: infisical-auth
       namespace: security-system
     - name: piraeus-cluster

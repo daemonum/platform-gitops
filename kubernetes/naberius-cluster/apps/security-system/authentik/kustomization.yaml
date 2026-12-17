@@ -5,3 +5,4 @@ kind: Kustomization
 resources:
   - ./app.ks.yaml
   - ./client.ks.yaml
+  - ./forward-auth.ks.yaml

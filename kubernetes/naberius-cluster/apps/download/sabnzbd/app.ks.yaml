@@ -13,6 +13,7 @@ spec:
 
   path: ./kubernetes/naberius-cluster/apps/download/sabnzbd/app
   components:
+    - ./../../../../../components/forward-auth/
     - ./../../../../../components/volsync/
   sourceRef:
     kind: GitRepository
@@ -23,10 +24,14 @@ spec:
     substitute:
       APP: sabnzbd
       NAMESPACE: download
+      AUTH_ROUTE: sabnzbd
+      AUTH_HOST: sabnzbd
       VOLSYNC_CAPACITY: "10Gi"
       VOLSYNC_SCHEDULE: "40 * * * *"
 
   dependsOn:
+    - name: authentik
+      namespace: security-system
     - name: piraeus-cluster
       namespace: storage-system
     - name: volsync

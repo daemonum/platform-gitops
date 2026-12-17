@@ -1,3 +1,4 @@
+---
 apiVersion: monitoring.coreos.com/v1
 kind: Probe
 metadata:
@@ -9,7 +10,7 @@ spec:
   targets:
     staticConfig:
       static:
-      - https://grafana.app.local.daemonum.net
-      - https://prometheus.app.local.daemonum.net
-      - https://alertmanager.app.local.daemonum.net
       - https://auth.app.local.daemonum.net
+      - http://grafana-service.monitoring-system:3000/api/health
+      - http://prometheus-operated.monitoring-system:9090/-/healthy
+      - http://alertmanager-operated.monitoring-system:9093/-/healthy

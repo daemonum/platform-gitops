@@ -23,6 +23,8 @@ spec:
     substitute:
       APP: *app
       NAMESPACE: flux-system
+      AUTH_ROUTE: *app
+      AUTH_HOST: *app
 
   dependsOn:
     - name: authentik
