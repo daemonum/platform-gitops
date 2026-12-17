@@ -80,3 +80,9 @@ spec:
         - op: add
           path: /spec/values/blueprints/secrets/-
           value: grafana-authentik-blueprint
+        - op: add
+          path: /spec/values/blueprints/secrets/-
+          value: technitium-authentik-blueprint
+        - op: add
+          path: /spec/values/blueprints/secrets/-
+          value: flux-operator-authentik-blueprint

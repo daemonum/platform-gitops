@@ -21,6 +21,66 @@ spec:
     substitute:
       APP: grafana
       NAMESPACE: monitoring-system
+      OIDC_HOST: grafana
+      OIDC_REDIRECT_PATH: /login/generic_oauth
+  dependsOn:
+    - name: infisical-auth
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: technitium-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./kubernetes/naberius-cluster/apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: technitium
+      NAMESPACE: network-system
+      OIDC_HOST: dns
+      OIDC_REDIRECT_PATH: /sso/callback
+  dependsOn:
+    - name: infisical-auth
+      namespace: security-system
+
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-operator-auth-client
+  namespace: flux-system
+spec:
+  interval: 1m
+  retryInterval: 1m
+  timeout: 10m
+  prune: true
+  wait: true
+  targetNamespace: security-system
+
+  path: ./kubernetes/naberius-cluster/apps/security-system/authentik/client
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  postBuild:
+    substitute:
+      APP: flux-operator
+      NAMESPACE: flux-system
+      OIDC_HOST: flux
+      OIDC_REDIRECT_PATH: /oauth2/callback
   dependsOn:
     - name: infisical-auth
       namespace: security-system
