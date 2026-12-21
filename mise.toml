@@ -2,7 +2,7 @@
 talosctl = "1.14.8"
 sops = "3.13.3"
 yq = "4.55.1"
-kubectl = "1.37.4"
+kubectl = "1.38.0"
 helm = "4.3.3"
 helmfile = "1.9.0"
 flux2 = "2.10.2"
