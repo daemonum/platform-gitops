@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup CLI Tools (sops)
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@v5
 
       - name: Pre-Flight Check - Skip if Cluster is Not Bootstrapped Yet
         id: check
