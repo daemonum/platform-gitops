@@ -1,0 +1,233 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-good
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx:1.25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-latest
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-no-tag
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-root
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-latest
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deployment-latest
+  template:
+    metadata:
+      labels:
+        app: deployment-latest
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged-storage
+  namespace: storage-system
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: metallb-speaker-abc
+  namespace: network-system
+spec:
+  containers:
+    - name: speaker
+      image: nginx:1.25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: other
+  namespace: network-system
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged-init
+  namespace: default
+spec:
+  initContainers:
+    - name: init
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged-ephemeral
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+  ephemeralContainers:
+    - name: debug
+      image: nginx:1.25
+      targetContainerName: app
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-privileged-storage
+  namespace: storage-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deployment-privileged-storage
+  template:
+    metadata:
+      labels:
+        app: deployment-privileged-storage
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.25
+          securityContext:
+            runAsNonRoot: true
+            privileged: true
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cronjob-latest
+  namespace: default
+spec:
+  schedule: "*/5 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+          containers:
+            - name: app
+              image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: metallb-speaker-
+  namespace: network-system
+spec:
+  containers:
+    - name: speaker
+      image: nginx:1.25
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-root
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deployment-root
+  template:
+    metadata:
+      labels:
+        app: deployment-root
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.25
+---
+# Documents a gap inherited from the legacy rule: the colon in the registry
+# port satisfies the image.contains(":") tag check, so a missing tag passes.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-registry-port-no-tag
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: registry.local:5000/app

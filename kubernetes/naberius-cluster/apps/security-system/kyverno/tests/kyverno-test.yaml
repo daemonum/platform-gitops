@@ -1,0 +1,143 @@
+---
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: kyverno-cel-policies
+policies:
+  - ../policies/vpol-disallow-latest-tag.yaml
+  - ../policies/vpol-disallow-privileged-containers.yaml
+  - ../policies/vpol-require-run-as-nonroot.yaml
+resources:
+  - resources.yaml
+results:
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-latest-tag
+    resources:
+      - pod-good
+      - pod-privileged
+      - pod-root
+      - pod-privileged-storage
+      - metallb-speaker-abc
+      - other
+      - pod-privileged-init
+      - pod-privileged-ephemeral
+      - pod-registry-port-no-tag
+      # No name; matched by namespace and empty name.
+      - network-system/
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-latest-tag
+    resources:
+      - pod-latest
+      - pod-no-tag
+    result: fail
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-latest-tag
+    resources:
+      - deployment-latest
+    result: fail
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-latest-tag
+    resources:
+      - deployment-privileged-storage
+      - deployment-root
+    result: pass
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: disallow-latest-tag
+    resources:
+      - cronjob-latest
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-good
+      - pod-latest
+      - pod-no-tag
+      - pod-root
+      - metallb-speaker-abc
+      - other
+      - pod-registry-port-no-tag
+      - network-system/
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-privileged
+      - pod-privileged-init
+      - pod-privileged-ephemeral
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-privileged-containers
+    resources:
+      - deployment-latest
+      - deployment-root
+    result: pass
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-privileged-containers
+    resources:
+      - deployment-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: disallow-privileged-containers
+    resources:
+      - cronjob-latest
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-good
+      - pod-latest
+      - pod-no-tag
+      - pod-privileged
+      - pod-privileged-init
+      - pod-privileged-ephemeral
+      - pod-registry-port-no-tag
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-root
+      - other
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-privileged-storage
+      - metallb-speaker-abc
+      # generateName metallb-speaker- with no name.
+      - network-system/
+    result: skip
+  # Autogen is disabled: controllers get no result, only the Pod check applies.
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: require-run-as-nonroot
+    resources:
+      - deployment-latest
+      - deployment-root
+      - deployment-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: require-run-as-nonroot
+    resources:
+      - cronjob-latest
+    result: skip
