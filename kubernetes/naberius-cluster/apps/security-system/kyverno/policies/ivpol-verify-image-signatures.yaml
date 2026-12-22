@@ -13,7 +13,9 @@ metadata:
 spec:
   validationActions:
     - Audit
-  failurePolicy: Fail
+  # Ignore while audit-only so a slow Rekor or a Kyverno outage cannot block
+  # pod creation; switch to Fail when enforcement starts.
+  failurePolicy: Ignore
   webhookConfiguration:
     timeoutSeconds: 30
   evaluation:
@@ -54,7 +56,6 @@ spec:
   validationConfigurations:
     required: true
     mutateDigest: false
-    verifyDigest: false # legacy ClusterPolicy default; IVPOL defaults to true
   validations:
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers)

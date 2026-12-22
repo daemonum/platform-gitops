@@ -20,6 +20,11 @@ results:
       - pod-privileged-storage
       - metallb-speaker-abc
       - other
+      - pod-privileged-init
+      - pod-privileged-ephemeral
+      - pod-registry-port-no-tag
+      # No name; matched by namespace and empty name.
+      - network-system/
     result: pass
   - isValidatingPolicy: true
     kind: Pod
@@ -35,6 +40,19 @@ results:
       - deployment-latest
     result: fail
   - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-latest-tag
+    resources:
+      - deployment-privileged-storage
+      - deployment-root
+    result: pass
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: disallow-latest-tag
+    resources:
+      - cronjob-latest
+    result: fail
+  - isValidatingPolicy: true
     kind: Pod
     policy: disallow-privileged-containers
     resources:
@@ -44,12 +62,16 @@ results:
       - pod-root
       - metallb-speaker-abc
       - other
+      - pod-registry-port-no-tag
+      - network-system/
     result: pass
   - isValidatingPolicy: true
     kind: Pod
     policy: disallow-privileged-containers
     resources:
       - pod-privileged
+      - pod-privileged-init
+      - pod-privileged-ephemeral
     result: fail
   - isValidatingPolicy: true
     kind: Pod
@@ -62,6 +84,19 @@ results:
     policy: disallow-privileged-containers
     resources:
       - deployment-latest
+      - deployment-root
+    result: pass
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-privileged-containers
+    resources:
+      - deployment-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: disallow-privileged-containers
+    resources:
+      - cronjob-latest
     result: pass
   - isValidatingPolicy: true
     kind: Pod
@@ -71,6 +106,9 @@ results:
       - pod-latest
       - pod-no-tag
       - pod-privileged
+      - pod-privileged-init
+      - pod-privileged-ephemeral
+      - pod-registry-port-no-tag
     result: pass
   - isValidatingPolicy: true
     kind: Pod
@@ -85,10 +123,21 @@ results:
     resources:
       - pod-privileged-storage
       - metallb-speaker-abc
+      # generateName metallb-speaker- with no name.
+      - network-system/
     result: skip
+  # Autogen is disabled: controllers get no result, only the Pod check applies.
   - isValidatingPolicy: true
     kind: Deployment
     policy: require-run-as-nonroot
     resources:
       - deployment-latest
-    result: pass
+      - deployment-root
+      - deployment-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: CronJob
+    policy: require-run-as-nonroot
+    resources:
+      - cronjob-latest
+    result: skip

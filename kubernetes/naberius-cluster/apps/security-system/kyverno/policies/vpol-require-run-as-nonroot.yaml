@@ -29,23 +29,19 @@ spec:
         resources: [pods]
   matchConditions:
     # MetalLB speaker needs root, hostNetwork and NET_RAW for L2 ARP.
-    # Optional access keeps autogen from rewriting metadata.name/generateName
-    # to spec.template.metadata, so the metallb-speaker DaemonSet is excluded too.
+    # Pods from its DaemonSet have generateName metallb-speaker- and a
+    # generated name, so match either with has()/optional-access guards.
     - name: exclude-metallb-speaker
       expression: >-
         !(has(object.metadata.namespace) &&
           object.metadata.namespace == "network-system" &&
           (object.?metadata.?name.orValue("").startsWith("metallb-speaker") ||
            object.?metadata.?generateName.orValue("").startsWith("metallb-speaker")))
+  # Omitting autogen defaults to all pod controllers; empty list disables it
+  # (the legacy policy had autogen disabled due to its name exclude).
   autogen:
     podControllers:
-      controllers:
-        - daemonsets
-        - deployments
-        - jobs
-        - cronjobs
-        - statefulsets
-        - replicasets
+      controllers: []
   validations:
     - expression: >-
         (has(object.spec.securityContext) &&
