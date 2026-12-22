@@ -75,6 +75,11 @@
       "groupName": "tooling",
       "automerge": true,
       "automergeType": "pr"
+    },
+    {
+      "description": "Kyverno: hold chart below 3.10 until legacy ClusterPolicies are migrated to policies.kyverno.io types (chart 3.10 / Kyverno 1.20 refuses to install while legacy policies exist)",
+      "matchPackageNames": ["ghcr.io/kyverno/charts/kyverno"],
+      "allowedVersions": "<3.10.0"
     }
   ]
 }
