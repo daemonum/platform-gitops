@@ -1,0 +1,37 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-latest-tag
+  annotations:
+    policies.kyverno.io/title: Disallow Latest Tag
+    policies.kyverno.io/description: >-
+      Every container image must carry an explicit, non-"latest" tag,
+      so what's running is always traceable back to a specific build.
+      Audit mode during the migration to CEL policies.
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - cronjobs
+        - statefulsets
+        - replicasets
+  validations:
+    - expression: 'object.spec.containers.all(c, c.image.contains(":"))'
+      message: An image tag is required.
+    - expression: 'object.spec.containers.all(c, !c.image.endsWith(":latest"))'
+      message: Using the latest tag is not allowed.

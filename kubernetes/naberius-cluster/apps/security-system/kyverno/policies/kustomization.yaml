@@ -7,3 +7,7 @@ resources:
   - ./disallow-privileged-containers.yaml
   - ./require-run-as-nonroot.yaml
   - ./disallow-latest-tag.yaml
+  - ./ivpol-verify-image-signatures.yaml
+  - ./vpol-disallow-privileged-containers.yaml
+  - ./vpol-require-run-as-nonroot.yaml
+  - ./vpol-disallow-latest-tag.yaml

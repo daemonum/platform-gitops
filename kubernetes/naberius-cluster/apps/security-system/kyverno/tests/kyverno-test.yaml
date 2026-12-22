@@ -1,0 +1,94 @@
+---
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: kyverno-cel-policies
+policies:
+  - ../policies/vpol-disallow-latest-tag.yaml
+  - ../policies/vpol-disallow-privileged-containers.yaml
+  - ../policies/vpol-require-run-as-nonroot.yaml
+resources:
+  - resources.yaml
+results:
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-latest-tag
+    resources:
+      - pod-good
+      - pod-privileged
+      - pod-root
+      - pod-privileged-storage
+      - metallb-speaker-abc
+      - other
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-latest-tag
+    resources:
+      - pod-latest
+      - pod-no-tag
+    result: fail
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-latest-tag
+    resources:
+      - deployment-latest
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-good
+      - pod-latest
+      - pod-no-tag
+      - pod-root
+      - metallb-speaker-abc
+      - other
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-privileged
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: disallow-privileged-containers
+    resources:
+      - pod-privileged-storage
+    result: skip
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: disallow-privileged-containers
+    resources:
+      - deployment-latest
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-good
+      - pod-latest
+      - pod-no-tag
+      - pod-privileged
+    result: pass
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-root
+      - other
+    result: fail
+  - isValidatingPolicy: true
+    kind: Pod
+    policy: require-run-as-nonroot
+    resources:
+      - pod-privileged-storage
+      - metallb-speaker-abc
+    result: skip
+  - isValidatingPolicy: true
+    kind: Deployment
+    policy: require-run-as-nonroot
+    resources:
+      - deployment-latest
+    result: pass

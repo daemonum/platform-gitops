@@ -1,0 +1,113 @@
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-good
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx:1.25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-latest
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-no-tag
+  namespace: default
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-root
+  namespace: default
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deployment-latest
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: deployment-latest
+  template:
+    metadata:
+      labels:
+        app: deployment-latest
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: nginx:latest
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privileged-storage
+  namespace: storage-system
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25
+      securityContext:
+        runAsNonRoot: true
+        privileged: true
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: metallb-speaker-abc
+  namespace: network-system
+spec:
+  containers:
+    - name: speaker
+      image: nginx:1.25
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: other
+  namespace: network-system
+spec:
+  containers:
+    - name: app
+      image: nginx:1.25

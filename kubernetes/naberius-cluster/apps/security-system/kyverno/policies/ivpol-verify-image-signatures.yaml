@@ -1,0 +1,63 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-image-signatures
+  annotations:
+    policies.kyverno.io/title: Verify Image Signatures
+    policies.kyverno.io/description: >-
+      Audits first-party images for a valid keyless cosign signature produced
+      by this GitLab group's CI. Enforcement is temporarily disabled while the
+      Foundry MCP private-registry signing workflow is completed.
+      Audit mode during the migration to CEL policies.
+spec:
+  validationActions:
+    - Audit
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - cronjobs
+        - statefulsets
+        - replicasets
+  matchImageReferences:
+    - expression: 'ref.startsWith("registry.gitlab.com/daemonum/")'
+  attestors:
+    - name: cosign
+      cosign:
+        keyless:
+          identities:
+            # GitLab's Sigstore certificate identity is:
+            #   <instance-url>/<project-path>//<ci-config-path>@<ref>
+            #
+            # The DOUBLE SLASH before .gitlab-ci.yml is required. A single
+            # slash silently fails verification, which would reject every
+            # image in the cluster.
+            - subjectRegExp: '^https://gitlab\.com/daemonum/.*//\.gitlab-ci\.yml@refs/heads/main$'
+              issuer: "https://gitlab.com"
+        ctlog:
+          url: https://rekor.sigstore.dev
+  validationConfigurations:
+    required: true
+    mutateDigest: false
+    verifyDigest: false # legacy ClusterPolicy default; IVPOL defaults to true
+  validations:
+    - expression: >-
+        (images.containers + images.initContainers + images.ephemeralContainers)
+          .map(image, verifyImageSignatures(image, [attestors.cosign]))
+          .all(e, e > 0)
+      message: Failed image signature verification

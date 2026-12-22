@@ -1,0 +1,58 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-run-as-nonroot
+  annotations:
+    policies.kyverno.io/title: Require runAsNonRoot
+    policies.kyverno.io/description: >-
+      Every container must set runAsNonRoot: true, either at the Pod
+      level or on each container, so nothing in the cluster can start
+      as root. Audit mode during the migration to CEL policies.
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - storage-system
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  matchConditions:
+    # MetalLB speaker needs root, hostNetwork and NET_RAW for L2 ARP.
+    # Optional access keeps autogen from rewriting metadata.name/generateName
+    # to spec.template.metadata, so the metallb-speaker DaemonSet is excluded too.
+    - name: exclude-metallb-speaker
+      expression: >-
+        !(has(object.metadata.namespace) &&
+          object.metadata.namespace == "network-system" &&
+          (object.?metadata.?name.orValue("").startsWith("metallb-speaker") ||
+           object.?metadata.?generateName.orValue("").startsWith("metallb-speaker")))
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - cronjobs
+        - statefulsets
+        - replicasets
+  validations:
+    - expression: >-
+        (has(object.spec.securityContext) &&
+          has(object.spec.securityContext.runAsNonRoot) &&
+          object.spec.securityContext.runAsNonRoot == true) ||
+        object.spec.containers.all(c,
+          has(c.securityContext) &&
+          has(c.securityContext.runAsNonRoot) &&
+          c.securityContext.runAsNonRoot == true)
+      message: "Containers must run as a non-root user (runAsNonRoot: true)."
