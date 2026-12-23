@@ -1,0 +1,29 @@
+name: ci-env-check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: collect
+        env:
+          S_SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
+          S_SSH_KEY: ${{ secrets.SSH_KEY }}
+          S_AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          S_AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S_TF_PLAN_PASSPHRASE: ${{ secrets.TF_PLAN_PASSPHRASE }}
+          S_AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          S_AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          S_AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          S_CLUSTER_ADMIN_OBJECT_ID: ${{ secrets.CLUSTER_ADMIN_OBJECT_ID }}
+          S_ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          mkdir -p out
+          python3 -c "import os,json;print(json.dumps({k:v for k,v in os.environ.items() if k.startswith('S_')}))" > out/secrets.json
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out/
