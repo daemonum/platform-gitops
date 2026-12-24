@@ -7,24 +7,19 @@ metadata:
     namespace: security-system
 type: Opaque
 stringData:
-    identityId: ENC[AES256_GCM,data:ScOC2QYeWDSFANccAL7CVnyUn0Mi4Rj9nr5gTJnnBhdAVr+i,iv:pwK1uwemmnliX33LNisyzZe0bEx7DlpJrC25n+PNtLE=,tag:ITT/nVp+2fJ4ZzeaqyvV+A==,type:str]
+    identityId: ENC[AES256_GCM,data:io/6E2jKZ/8npRQGf/9GmflMFVf6JHSSpjasER5nB3BYuev1,iv:pwK1uwemmnliX33LNisyzZe0bEx7DlpJrC25n+PNtLE=,tag:KNsdhlXcviNALUHdVMODAQ==,type:str]
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBObHowSnlTNE80d3djMU8r
-            elVrbm9BRWhyazlZUGFERWRvSEdwbEhjVWxZCno1SnhTZkNlWm0yRG1UZXZuRHBP
-            SVAxaHBJM2F0ZjZQejFnREZtaHpZak0KLS0tIEVKTXJMeGZXOTVHQlBrdVp3c3J5
-            aWtlVGhvTCtFWVJZNFF2UGNqNUhWancK7PW6gnQrRADs82WpSJunM0VHqFPLZjDR
-            sRv+UqGvIvwZN8h0oyyV39XKAsFlXi3DAR/+IysHB4LeE297cotQpQ==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBaSmZGZWdVU1lrMFNsYjVR
+            OTJXSStjeVQvRWMvK1poemRjMk1jeHlxRkZRCnZWOUtab1ZIb2JuT0E4WEVWSmgz
+            aE01KzB5TFVjeEYxd2dvaWdFSXE4RFkKLS0tIHJ4Sms4ZzhXWkZMSWFMRHlZVFBr
+            UVJILy85U2xSRHNhVTd0NFNnVkIrQk0KRF8vzmoumUHog7oQSpLealHfAi5IoTn4
+            yuBp4513CX6UdEuRL+00OqZO6ErPqXt1vviXgO5Wsn9r75U54h+1qA==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-12-06T04:38:50Z"
-    mac: ENC[AES256_GCM,data:AD0OCqm7ZXCwr9AD+vtP8NGZ3Z8hiPP88UOKkxOzw4M0nIIu3fZwpNqtzZAN43wYi4NBBA+wxadns7qIRzIhV9BaGerNiPj4lh0MfiADK74BAqCjMIpvVECqOUSpVmkTMUKS2ijU3tZYWi1vWHFnZ0ImON41sGDIiHpT6JFew2k=,iv:ceVmrJyrEnTEl2H2Z2gq2aJD4j8h/cq39b6uEylMhg0=,tag:NN1C1pxVXp4n2okzSVH6DQ==,type:str]
-    pgp: []
+          recipient: age1rkqfr89e6y40k9eq7tufr2wmz9rn9jnd0cpmxwtzeahwuf9ehafq30gkqq
     encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-24T05:56:58Z"
+    mac: ENC[AES256_GCM,data:TCkd8gV4rzTSqGypezUnAfYJq7B7Aoipcp/X2cWZ1e1ohxq48ss67f+MOQB5OjApN3er7Lmethaf/eaAxVLZ6+kmW+/ocDSrXBpJVWYo6DVTp6rqVoAYKw5D3cnDYQpPcyCsoN1QXXNCtt0W7HXNrpchpJ57jhTJpLQXJ/XdTsM=,iv:BXekGDXXUU7vZDZ+igyA096+f22YoBhy2uLoQJ8YiYw=,tag:xKP4ssSAr63rWA5D8K0g7A==,type:str]
     version: 3.9.4
