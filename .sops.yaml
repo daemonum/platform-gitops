@@ -1,5 +1,5 @@
 creation_rules:
   - path_regex: \.json$
-    age: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
+    age: age1rkqfr89e6y40k9eq7tufr2wmz9rn9jnd0cpmxwtzeahwuf9ehafq30gkqq
   - path_regex: \.ya?ml$
-    age: age1jjyas0vjx5fjw9septhq37ptys42a0d3ddhasnrsfmsfhksjcyhsvhnrde
+    age: age1rkqfr89e6y40k9eq7tufr2wmz9rn9jnd0cpmxwtzeahwuf9ehafq30gkqq
