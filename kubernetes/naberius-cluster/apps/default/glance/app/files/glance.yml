@@ -1,0 +1,21 @@
+---
+theme:
+  background-color: 240 8 9
+  primary-color: 8 60 60
+  negative-color: 358 65 60
+  contrast-multiplier: 1.1
+
+branding:
+  app-name: Naberius
+  logo-text: N
+
+server:
+  host: 0.0.0.0
+  port: 8080
+
+pages:
+  - $include: pages/home.yml
+  - $include: pages/services.yml
+  - $include: pages/servers.yml
+  - $include: pages/kubernetes.yml
+  - $include: pages/security.yml

@@ -48,7 +48,7 @@ done < <(repo_files)
 offenders=""
 for ((i = 0; i < ${#candidates[@]}; i += 200)); do
   if ! batch="$(yq ea '
-      select(.kind == "Secret"
+      select(tag == "!!map") | select(.kind == "Secret"
         and (((.data // {}) | length) > 0 or ((.stringData // {}) | length) > 0))
       | filename + ":" + (document_index | tostring) + ": Secret "
         + (.metadata.namespace // "-") + "/" + (.metadata.name // "<unnamed>")

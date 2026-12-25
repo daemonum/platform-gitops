@@ -16,4 +16,15 @@ configMapGenerator:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
-      - config.yml=files/config.yaml
+      - glance.yml=files/glance.yml
+  - name: glance-pages
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - home.yml=files/pages/home.yml
+      - services.yml=files/pages/services.yml
+      - servers.yml=files/pages/servers.yml
+      - kubernetes.yml=files/pages/kubernetes.yml
+      - security.yml=files/pages/security.yml
+      - status.yml=files/pages/status.yml

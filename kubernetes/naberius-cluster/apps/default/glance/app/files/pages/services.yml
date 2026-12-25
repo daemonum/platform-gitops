@@ -1,0 +1,392 @@
+- name: Services
+  head-widgets:
+    - $include: status.yml
+  columns:
+    - size: small
+      widgets:
+        - type: monitor
+          cache: 2m
+          title: Media
+          sites:
+            - { title: Plex, url: "${PLEX_URL}", icon: "si:plex" }
+            - title: Sonarr
+              url: https://sonarr.app.local.daemonum.net
+              check-url: ${SONARR_URL}/ping
+              icon: "si:sonarr"
+            - title: Radarr
+              url: https://radarr.app.local.daemonum.net
+              check-url: ${RADARR_URL}/ping
+              icon: "si:radarr"
+            - title: Prowlarr
+              url: https://prowlarr.app.local.daemonum.net
+              check-url: ${PROWLARR_URL}/ping
+              icon: "si:prowlarr"
+            - title: Profilarr
+              url: https://profilarr.app.local.daemonum.net
+              check-url: http://profilarr.download.svc.cluster.local:6868/api/v1/health
+              icon: "si:profilarr"
+            - title: SABnzbd
+              url: https://sabnzbd.app.local.daemonum.net
+              check-url: ${SABNZBD_URL}/
+              icon: "si:sabnzbd"
+
+        - type: monitor
+          cache: 2m
+          title: Platform
+          sites:
+            - { title: Flux, url: "https://flux.app.local.daemonum.net", icon: "si:flux" }
+            - title: Headlamp
+              url: https://headlamp.app.local.daemonum.net
+              check-url: http://headlamp.flux-system.svc.cluster.local:80/
+              icon: "si:kubernetes"
+            - title: Hubble
+              url: https://hubble.app.local.daemonum.net
+              check-url: http://hubble-ui.kube-system.svc.cluster.local:80/
+              icon: "si:cilium"
+            - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net", icon: "si:technitium" }
+
+        - type: monitor
+          cache: 2m
+          title: Security
+          sites:
+            - title: Authentik
+              url: https://auth.app.local.daemonum.net
+              check-url: http://authentik-server.security-system.svc.cluster.local:80/-/health/live/
+              icon: "si:authentik"
+            - title: Infisical
+              url: https://infisical.app.local.daemonum.net
+              check-url: http://infisical.security-system.svc.cluster.local:8080/api/status
+              icon: "si:infisical"
+
+        - type: monitor
+          cache: 2m
+          title: Observability
+          sites:
+            - title: Grafana
+              url: https://grafana.app.local.daemonum.net
+              check-url: http://grafana-service.monitoring-system.svc.cluster.local:3000/api/health
+              icon: "si:grafana"
+            - title: Prometheus
+              url: https://prometheus.app.local.daemonum.net
+              check-url: ${PROMETHEUS_URL}/-/ready
+              icon: "si:prometheus"
+            - title: Alertmanager
+              url: https://alertmanager.app.local.daemonum.net
+              check-url: http://alertmanager-operated.monitoring-system.svc.cluster.local:9093/-/ready
+              icon: "si:prometheus"
+
+        - type: monitor
+          cache: 2m
+          title: Public
+          sites:
+            - { title: Foundry, url: "https://foundry.daemonum.net" }
+
+    - size: full
+      widgets:
+        - type: custom-api
+          title: Plex — Now Playing
+          title-url: ${PLEX_URL}/web
+          cache: 5s
+          url: ${PLEX_URL}/status/sessions
+          headers:
+            Accept: application/json
+            X-Plex-Token: ${PLEX_TOKEN}
+          template: |
+            {{ $sessions := .JSON.Array "MediaContainer.Metadata" }}
+            {{ if eq (len $sessions) 0 }}
+              <p class="color-subdue">Nothing is playing right now.</p>
+            {{ else }}
+              <div class="flex flex-column gap-10">
+                {{ range $sessions }}
+                  <div class="flex justify-between align-center">
+                    <div>
+                      <div class="size-h3 color-highlight">{{ if .String "grandparentTitle" }}{{ .String "grandparentTitle" }} — {{ end }}{{ .String "title" }}</div>
+                      <div class="size-h6 color-subdue">{{ .String "User.title" }} · {{ .String "Player.title" }}</div>
+                    </div>
+                    <span class="size-h6">{{ .String "Player.state" }}</span>
+                  </div>
+                {{ end }}
+              </div>
+            {{ end }}
+
+        - type: split-column
+          widgets:
+            - type: custom-api
+              title: Sonarr
+              title-url: https://sonarr.app.local.daemonum.net
+              cache: 1m
+              url: ${SONARR_URL}/api/v3/health
+              headers:
+                Accept: application/json
+                X-Api-Key: ${SONARR_API_KEY}
+              subrequests:
+                missing:
+                  url: ${SONARR_URL}/api/v3/wanted/missing
+                  headers:
+                    Accept: application/json
+                    X-Api-Key: ${SONARR_API_KEY}
+                queue:
+                  url: ${SONARR_URL}/api/v3/queue
+                  headers:
+                    Accept: application/json
+                    X-Api-Key: ${SONARR_API_KEY}
+              template: |
+                {{ $start := offsetNow "0h" | formatTime "2006-01-02" }}
+                {{ $end := offsetNow "168h" | formatTime "2006-01-02" }}
+                {{ $cal := newRequest (concat "${SONARR_URL}" "/api/v3/calendar") | withParameter "start" $start | withParameter "end" $end | withHeader "X-Api-Key" "${SONARR_API_KEY}" | getResponse }}
+                {{ $upcoming := $cal.JSON.Array "" }}
+                {{ $health := .JSON.Array "" }}
+                <div class="flex justify-between text-center">
+                  <div><div class="color-highlight size-h3">{{ len $upcoming }}</div><div class="size-h6">UPCOMING 7D</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                  <div><div class="{{ if gt (len $health) 0 }}color-negative{{ else }}color-positive{{ end }} size-h3">{{ len $health }}</div><div class="size-h6">HEALTH</div></div>
+                </div>
+                {{ if ne $cal.Response.StatusCode 200 }}
+                  <div class="size-h6 color-negative margin-top-10">Calendar unavailable ({{ $cal.Response.StatusCode }})</div>
+                {{ end }}
+                {{ if gt (len $upcoming) 0 }}
+                  <ul class="list list-gap-10 collapsible-container margin-top-10" data-collapse-after="3">
+                    {{ range $upcoming }}
+                      <li class="flex justify-between">
+                        <span class="color-highlight text-truncate">{{ .String "series.title" }} — {{ .String "title" }}</span>
+                        {{ if .String "airDateUtc" }}<span class="size-h6 color-subdue" {{ .String "airDateUtc" | parseTime "rfc3339" | toRelativeTime }}></span>{{ end }}
+                      </li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+                {{ range $health }}
+                  <div class="size-h6 color-negative margin-top-10">{{ .String "message" }}</div>
+                {{ end }}
+
+            - type: custom-api
+              title: Radarr
+              title-url: https://radarr.app.local.daemonum.net
+              cache: 1m
+              url: ${RADARR_URL}/api/v3/health
+              headers:
+                Accept: application/json
+                X-Api-Key: ${RADARR_API_KEY}
+              subrequests:
+                missing:
+                  url: ${RADARR_URL}/api/v3/wanted/missing
+                  headers:
+                    Accept: application/json
+                    X-Api-Key: ${RADARR_API_KEY}
+                queue:
+                  url: ${RADARR_URL}/api/v3/queue
+                  headers:
+                    Accept: application/json
+                    X-Api-Key: ${RADARR_API_KEY}
+              template: |
+                {{ $start := offsetNow "0h" | formatTime "2006-01-02" }}
+                {{ $end := offsetNow "168h" | formatTime "2006-01-02" }}
+                {{ $cal := newRequest (concat "${RADARR_URL}" "/api/v3/calendar") | withParameter "start" $start | withParameter "end" $end | withHeader "X-Api-Key" "${RADARR_API_KEY}" | getResponse }}
+                {{ $upcoming := $cal.JSON.Array "" }}
+                {{ $health := .JSON.Array "" }}
+                <div class="flex justify-between text-center">
+                  <div><div class="color-highlight size-h3">{{ len $upcoming }}</div><div class="size-h6">UPCOMING 7D</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                  <div><div class="{{ if gt (len $health) 0 }}color-negative{{ else }}color-positive{{ end }} size-h3">{{ len $health }}</div><div class="size-h6">HEALTH</div></div>
+                </div>
+                {{ if ne $cal.Response.StatusCode 200 }}
+                  <div class="size-h6 color-negative margin-top-10">Calendar unavailable ({{ $cal.Response.StatusCode }})</div>
+                {{ end }}
+                {{ if gt (len $upcoming) 0 }}
+                  <ul class="list list-gap-10 collapsible-container margin-top-10" data-collapse-after="3">
+                    {{ range $upcoming }}
+                      <li class="flex justify-between">
+                        <span class="color-highlight text-truncate">{{ .String "title" }}{{ if .String "year" }} ({{ .String "year" }}){{ end }}</span>
+                      </li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+                {{ range $health }}
+                  <div class="size-h6 color-negative margin-top-10">{{ .String "message" }}</div>
+                {{ end }}
+
+        - type: custom-api
+          title: SABnzbd
+          title-url: https://sabnzbd.app.local.daemonum.net
+          cache: 30s
+          url: ${SABNZBD_URL}/api
+          parameters:
+            output: json
+            apikey: ${SABNZBD_API_KEY}
+            mode: queue
+          headers: { Accept: application/json }
+          subrequests:
+            history:
+              url: ${SABNZBD_URL}/api
+              parameters:
+                output: json
+                apikey: ${SABNZBD_API_KEY}
+                mode: history
+                limit: 20
+              headers: { Accept: application/json }
+          template: |
+            <div class="flex justify-between text-center">
+              <div><div class="color-highlight size-h3">{{ if eq (.JSON.String "queue.status") "Downloading" }}{{ .JSON.String "queue.speed" }}B/s{{ else }}Paused{{ end }}</div><div class="size-h6">SPEED</div></div>
+              <div><div class="color-highlight size-h3">{{ .JSON.Int "queue.noofslots" }}</div><div class="size-h6">QUEUED</div></div>
+              <div><div class="color-highlight size-h3">{{ .JSON.String "queue.timeleft" }}</div><div class="size-h6">TIME LEFT</div></div>
+            </div>
+            <div class="text-center margin-top-10 color-subdue">{{ .JSON.Float "queue.mb" | printf "%.1f" }} MB remaining</div>
+            {{ $slots := .JSON.Array "queue.slots" }}
+            {{ if gt (len $slots) 0 }}
+              <ul class="list list-gap-10 collapsible-container margin-top-10" data-collapse-after="5">
+                {{ range $slots }}
+                  <li>
+                    <div class="flex justify-between">
+                      <span class="size-h4 color-highlight text-truncate">{{ .String "filename" }}</span>
+                      <span class="size-h6">{{ .Float "percentage" | printf "%.0f" }}%</span>
+                    </div>
+                    <div class="size-h6 color-subdue">{{ .String "status" }} · {{ .Float "mbleft" | printf "%.1f" }} MB left</div>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+            {{ $failed := (.Subrequest "history").JSON.Array "history.slots.#(status==\"Failed\")#" }}
+            {{ if gt (len $failed) 0 }}
+              <div class="size-h6 color-negative margin-top-10">{{ len $failed }} RECENT FAILURE{{ if gt (len $failed) 1 }}S{{ end }}</div>
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="3">
+                {{ range $failed }}
+                  <li>
+                    <div class="size-h4 color-highlight text-truncate">{{ .String "name" }}</div>
+                    <div class="size-h6 color-negative">{{ .String "fail_message" }}</div>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: Prowlarr Indexers
+          title-url: https://prowlarr.app.local.daemonum.net
+          cache: 1m
+          url: ${PROWLARR_URL}/api/v1/indexerstatus
+          headers:
+            Accept: application/json
+            X-Api-Key: ${PROWLARR_API_KEY}
+          subrequests:
+            indexers:
+              url: ${PROWLARR_URL}/api/v1/indexer
+              headers:
+                Accept: application/json
+                X-Api-Key: ${PROWLARR_API_KEY}
+          template: |
+            {{ $statuses := .JSON.Array "" }}
+            {{ $indexers := (.Subrequest "indexers").JSON.Array "" }}
+            <div class="flex justify-between text-center margin-bottom-10">
+              <div><div class="color-highlight size-h3">{{ len $indexers }}</div><div class="size-h6">INDEXERS</div></div>
+              <div><div class="{{ if gt (len $statuses) 0 }}color-negative{{ else }}color-positive{{ end }} size-h3">{{ len $statuses }}</div><div class="size-h6">FAILING</div></div>
+            </div>
+            {{ if eq (len $statuses) 0 }}
+              <p class="color-positive size-h6">All indexers healthy.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $statuses }}
+                  {{ $id := .Int "indexerId" }}
+                  <li class="flex justify-between">
+                    <span class="color-highlight text-truncate">{{ range $indexers }}{{ if eq (.Int "id") $id }}{{ .String "name" }}{{ end }}{{ end }}</span>
+                    <span class="size-h6 color-negative">{{ if .String "mostRecentFailure" }}<span {{ .String "mostRecentFailure" | parseTime "rfc3339" | toRelativeTime }}></span>{{ else }}failing{{ end }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: Renovate Updates
+          title-url: https://github.com/pulls?q=is%3Apr+is%3Aopen+author%3Aapp%2Frenovate
+          cache: 5m
+          url: https://api.github.com/search/issues?q=is:pr+is:open+user:daemonum+author:app/renovate
+          headers:
+            Accept: application/vnd.github+json
+            Authorization: Bearer ${GITHUB_TOKEN}
+          template: |
+            <div class="color-highlight size-h3 margin-bottom-10">{{ .JSON.Int "total_count" }} <span class="size-h6 color-subdue">WAITING</span></div>
+            <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+              {{ range .JSON.Array "items" }}
+                <li><a class="size-h4 color-highlight block text-truncate" href="{{ .String "html_url" }}">{{ .String "title" }}</a></li>
+              {{ end }}
+            </ul>
+
+        - type: custom-api
+          title: Resources
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'topk(8, sum by (namespace) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m])))'
+          subrequests:
+            mem:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'topk(8, sum by (namespace) (container_memory_working_set_bytes{container!="",container!="POD"}))'
+            restarts:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'topk(5, (sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h])) > 0))'
+          template: |
+            {{ $cpu := .JSON.Array "data.result" }}
+            {{ $mem := (.Subrequest "mem").JSON.Array "data.result" }}
+            {{ $restarts := (.Subrequest "restarts").JSON.Array "data.result" }}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">CPU (CORES)</div>
+                <ul class="list list-gap-10">
+                  {{ range $cpu }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}</span><span class="size-h6">{{ .Float "value.1" | printf "%.2f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">MEMORY (MiB)</div>
+                <ul class="list list-gap-10">
+                  {{ range $mem }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}</span><span class="size-h6">{{ div (.Float "value.1") 1048576 | printf "%.0f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">RESTARTS (1h)</div>
+                {{ if gt (len $restarts) 0 }}
+                  <ul class="list list-gap-10">
+                    {{ range $restarts }}
+                      <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span><span class="size-h6 color-negative">{{ .Float "value.1" | printf "%.0f" }}</span></li>
+                    {{ end }}
+                  </ul>
+                {{ else }}
+                  <p class="color-positive size-h6">No restarts in the last hour.</p>
+                {{ end }}
+              </div>
+            </div>
+
+    - size: small
+      widgets:
+        - type: bookmarks
+          groups:
+            - title: Media
+              links:
+                - { title: Plex, url: "${PLEX_URL}/web" }
+                - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net" }
+                - { title: Radarr, url: "https://radarr.app.local.daemonum.net" }
+                - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net" }
+                - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net" }
+                - { title: Profilarr, url: "https://profilarr.app.local.daemonum.net" }
+
+        - type: releases
+          cache: 4h
+          token: ${GITHUB_TOKEN}
+          limit: 10
+          collapse-after: 5
+          repositories:
+            - grafana/grafana
+            - prometheus/prometheus
+            - fluxcd/flux2
+            - cilium/cilium
+            - goauthentik/authentik
+            - Infisical/infisical
+            - glanceapp/glance
+            - Sonarr/Sonarr
+            - Radarr/Radarr
+            - Prowlarr/Prowlarr
+            - sabnzbd/sabnzbd

@@ -20,7 +20,7 @@ spec:
     controllers:
       glance:
         annotations:
-          configmap.reloader.stakater.com/reload: glance-config
+          configmap.reloader.stakater.com/reload: glance-config,glance-pages
           secret.reloader.stakater.com/reload: glance
         pod:
           securityContext:
@@ -41,6 +41,8 @@ spec:
               PROWLARR_URL: http://prowlarr.download.svc.cluster.local:9696
               SABNZBD_URL: http://sabnzbd.download.svc.cluster.local:8080
               PROMETHEUS_URL: http://prometheus-operated.monitoring-system.svc.cluster.local:9090
+              TECHNITIUM_URL: http://technitium.network-system.svc.cluster.local:5380
+              AUTHENTIK_URL: http://authentik-server.security-system.svc.cluster.local:80
             envFrom:
               - secretRef:
                   name: glance
@@ -86,7 +88,11 @@ spec:
       config:
         type: configMap
         name: glance-config
-        globalMounts: [{ path: /app/config/glance.yml, subPath: config.yml }]
+        globalMounts: [{ path: /app/config/glance.yml, subPath: glance.yml }]
+      pages:
+        type: configMap
+        name: glance-pages
+        globalMounts: [{ path: /app/config/pages }]
       assets:
         type: emptyDir
         globalMounts: [{ path: /app/assets }]
