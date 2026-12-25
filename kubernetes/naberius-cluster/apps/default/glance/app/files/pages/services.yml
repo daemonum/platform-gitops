@@ -8,7 +8,10 @@
           cache: 2m
           title: Media
           sites:
-            - { title: Plex, url: "${PLEX_URL}", icon: "si:plex" }
+            - title: Plex
+              url: ${PLEX_URL}
+              check-url: ${PLEX_URL}/identity
+              icon: "si:plex"
             - title: Sonarr
               url: https://sonarr.app.local.daemonum.net
               check-url: ${SONARR_URL}/ping
