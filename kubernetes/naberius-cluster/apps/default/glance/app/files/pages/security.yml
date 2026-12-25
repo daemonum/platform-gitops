@@ -1,4 +1,6 @@
 - name: Security
+  head-widgets:
+    - $include: status.yml
   columns:
     - size: full
       widgets:

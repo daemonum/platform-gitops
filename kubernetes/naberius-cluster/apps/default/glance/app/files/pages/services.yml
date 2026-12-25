@@ -1,4 +1,6 @@
 - name: Services
+  head-widgets:
+    - $include: status.yml
   columns:
     - size: small
       widgets:

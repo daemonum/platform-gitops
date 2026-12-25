@@ -1,4 +1,6 @@
 - name: Kubernetes
+  head-widgets:
+    - $include: status.yml
   columns:
     - size: full
       widgets:
@@ -12,7 +14,7 @@
           subrequests:
             ready:
               url: ${PROMETHEUS_URL}/api/v1/query
-              parameters: { query: 'count(kube_node_status_condition{condition="Ready",status="true"})' }
+              parameters: { query: 'count(kube_node_status_condition{condition="Ready",status="true"} == 1)' }
             pods:
               url: ${PROMETHEUS_URL}/api/v1/query
               parameters: { query: "count(kube_pod_info)" }
@@ -29,3 +31,372 @@
               <div><div class="color-negative size-h3">{{ (.Subrequest "unhealthy").JSON.String "data.result.0.value.1" }}</div><div class="size-h6">UNHEALTHY</div></div>
               <div><div class="color-negative size-h3">{{ (.Subrequest "alerts").JSON.String "data.result.0.value.1" }}</div><div class="size-h6">ALERTS</div></div>
             </div>
+
+        - type: custom-api
+          title: Flux
+          title-url: https://flux.app.local.daemonum.net
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'flux_resource_info unless flux_resource_info{ready="True",suspended="False"}'
+          subrequests:
+            ready:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'count(flux_resource_info{ready="True",suspended="False"})'
+            total:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'count(flux_resource_info)'
+          template: |
+            {{ $bad := .JSON.Array "data.result" }}
+            {{ $ready := (.Subrequest "ready").JSON.Float "data.result.0.value.1" }}
+            {{ $total := (.Subrequest "total").JSON.Float "data.result.0.value.1" }}
+            {{ $ok := and (gt $total 0.0) (eq (len $bad) 0) }}
+            <div class="flex justify-between align-center margin-bottom-10">
+              <div class="{{ if $ok }}color-positive{{ else }}color-negative{{ end }} size-h3" style="font-size: 2rem; font-weight: 700;">{{ if $ok }}YES{{ else }}NO{{ end }}</div>
+              <div class="size-h6 color-subdue">{{ printf "%.0f" $ready }}/{{ printf "%.0f" $total }} RESOURCES READY</div>
+            </div>
+            {{ if gt (len $bad) 0 }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $bad }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.kind" }} {{ .String "metric.namespace" }}/{{ .String "metric.name" }}</span>
+                    <span class="size-h6 color-negative">{{ if ne (.String "metric.ready") "True" }}not ready{{ end }}{{ if eq (.String "metric.suspended") "True" }} suspended{{ end }}{{ if .String "metric.reason" }} · {{ .String "metric.reason" }}{{ end }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ else if gt $total 0.0 }}
+              <p class="color-positive size-h6">All Flux resources reconciled.</p>
+            {{ else }}
+              <p class="color-subdue size-h6">No Flux metrics available.</p>
+            {{ end }}
+
+        - type: custom-api
+          title: Nodes
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'node_uname_info * on (pod, namespace) group_left(node) kube_pod_info{namespace="monitoring-system"}'
+          subrequests:
+            cpu:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: '100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))'
+            mem:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: '100 * (1 - sum by (instance) (node_memory_MemAvailable_bytes) / sum by (instance) (node_memory_MemTotal_bytes))'
+            ready:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'kube_node_status_condition{condition="Ready",status="true"} == 1'
+          template: |
+            {{ $cpu := .Subrequest "cpu" }}
+            {{ $mem := .Subrequest "mem" }}
+            {{ $ready := .Subrequest "ready" }}
+            {{ $nodes := .JSON.Array "data.result" | sortByString "metric.node" "asc" }}
+            {{ if eq (len $nodes) 0 }}
+              <p class="color-subdue size-h6">No node metrics available.</p>
+            {{ else }}
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                {{ range $nodes }}
+                  {{ $inst := .String "metric.instance" }}
+                  {{ $node := .String "metric.node" }}
+                  {{ $sel := concat "data.result.#(metric.instance==\"" $inst "\").value.1" }}
+                  {{ $cpuVal := $cpu.JSON.Float $sel }}
+                  {{ $memVal := $mem.JSON.Float $sel }}
+                  {{ $readyVal := $ready.JSON.Float (concat "data.result.#(metric.node==\"" $node "\").value.1") }}
+                  <div style="padding: 14px; border: 1px solid {{ if ge $readyVal 1.0 }}rgba(255,255,255,.10){{ else }}rgba(255,80,80,.6){{ end }}; border-radius: 8px; background: {{ if ge $readyVal 1.0 }}rgba(255,255,255,.035){{ else }}rgba(255,80,80,.08){{ end }};">
+                    <div class="flex justify-between align-center margin-bottom-10">
+                      <span class="color-highlight size-h3 text-truncate">{{ $node }}</span>
+                      <span class="size-h6 {{ if ge $readyVal 1.0 }}color-positive{{ else }}color-negative{{ end }}">{{ if ge $readyVal 1.0 }}READY{{ else }}NOT READY{{ end }}</span>
+                    </div>
+                    <div class="size-h6 color-subdue margin-bottom-10">{{ if .String "metric.pretty_name" }}{{ .String "metric.pretty_name" }}{{ else }}{{ .String "metric.sysname" }}{{ end }} · {{ .String "metric.release" }}</div>
+                    <div class="flex justify-between text-center">
+                      <div><div class="color-highlight size-h4">{{ printf "%.0f" $cpuVal }}%</div><div class="size-h6">CPU</div></div>
+                      <div><div class="color-highlight size-h4">{{ printf "%.0f" $memVal }}%</div><div class="size-h6">MEM</div></div>
+                    </div>
+                  </div>
+                {{ end }}
+              </div>
+            {{ end }}
+
+        - type: custom-api
+          title: Pods
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'sum by (phase) (kube_pod_status_phase)'
+          subrequests:
+            crashloop:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}'
+            oom:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}'
+            pending:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'kube_pod_status_phase{phase="Pending"} == 1'
+            restarts:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'sort_desc(sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[1h])) > 0)'
+          template: |
+            {{ $phases := .JSON.Array "data.result" | sortByString "metric.phase" "asc" }}
+            <div class="flex justify-between text-center margin-bottom-10">
+              {{ range $phases }}
+                <div><div class="{{ if eq (.String "metric.phase") "Running" }}color-positive{{ else if eq (.String "metric.phase") "Succeeded" }}color-subdue{{ else }}color-highlight{{ end }} size-h3">{{ .Float "value.1" | printf "%.0f" }}</div><div class="size-h6">{{ .String "metric.phase" }}</div></div>
+              {{ end }}
+            </div>
+            {{ $crash := (.Subrequest "crashloop").JSON.Array "data.result" }}
+            <div class="size-h6 color-subdue margin-top-10">CRASH LOOP</div>
+            {{ if gt (len $crash) 0 }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $crash }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span>
+                    <span class="size-h6 color-negative">{{ .String "metric.container" }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ else }}
+              <p class="color-positive size-h6">None.</p>
+            {{ end }}
+            {{ $oom := (.Subrequest "oom").JSON.Array "data.result" }}
+            <div class="size-h6 color-subdue margin-top-10">OOM KILLED</div>
+            {{ if gt (len $oom) 0 }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $oom }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span>
+                    <span class="size-h6 color-negative">{{ .String "metric.container" }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ else }}
+              <p class="color-positive size-h6">None.</p>
+            {{ end }}
+            {{ $pending := (.Subrequest "pending").JSON.Array "data.result" }}
+            <div class="size-h6 color-subdue margin-top-10">PENDING</div>
+            {{ if gt (len $pending) 0 }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $pending }}
+                  <li class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</li>
+                {{ end }}
+              </ul>
+            {{ else }}
+              <p class="color-positive size-h6">None.</p>
+            {{ end }}
+            {{ $restarts := (.Subrequest "restarts").JSON.Array "data.result" }}
+            <div class="size-h6 color-subdue margin-top-10">RESTARTED (1H)</div>
+            {{ if gt (len $restarts) 0 }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $restarts }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span>
+                    <span class="size-h6 color-negative">{{ .Float "value.1" | printf "%.0f" }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ else }}
+              <p class="color-positive size-h6">None.</p>
+            {{ end }}
+
+        - type: custom-api
+          title: Resource Usage
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'topk(5, sum by (namespace, pod) (container_memory_working_set_bytes{container!="",container!="POD"}))'
+          subrequests:
+            cpu_pods:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'topk(5, sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m])))'
+            ns_cpu:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'sort_desc(sum by (namespace) (rate(container_cpu_usage_seconds_total{container!="",container!="POD"}[5m])))'
+            ns_mem:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'sort_desc(sum by (namespace) (container_memory_working_set_bytes{container!="",container!="POD"}))'
+          template: |
+            {{ $topMem := .JSON.Array "data.result" }}
+            {{ $topCpu := (.Subrequest "cpu_pods").JSON.Array "data.result" }}
+            {{ $nsCpu := (.Subrequest "ns_cpu").JSON.Array "data.result" }}
+            {{ $nsMem := (.Subrequest "ns_mem").JSON.Array "data.result" }}
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">TOP PODS MEMORY (MiB)</div>
+                <ul class="list list-gap-10">
+                  {{ range $topMem }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span><span class="size-h6">{{ div (.Float "value.1") 1048576 | printf "%.0f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">TOP PODS CPU (CORES)</div>
+                <ul class="list list-gap-10">
+                  {{ range $topCpu }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span><span class="size-h6">{{ .Float "value.1" | printf "%.2f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">NAMESPACE CPU (CORES)</div>
+                <ul class="list list-gap-10">
+                  {{ range $nsCpu }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}</span><span class="size-h6">{{ .Float "value.1" | printf "%.2f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+              <div>
+                <div class="size-h6 color-subdue margin-bottom-10">NAMESPACE MEMORY (MiB)</div>
+                <ul class="list list-gap-10">
+                  {{ range $nsMem }}
+                    <li class="flex justify-between"><span class="color-highlight text-truncate">{{ .String "metric.namespace" }}</span><span class="size-h6">{{ div (.Float "value.1") 1048576 | printf "%.0f" }}</span></li>
+                  {{ end }}
+                </ul>
+              </div>
+            </div>
+
+        - type: custom-api
+          title: Firing Alerts
+          title-url: https://alertmanager.app.local.daemonum.net
+          cache: 30s
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'ALERTS{alertstate="firing"}'
+          template: |
+            {{ $alerts := .JSON.Array "data.result" | sortByString "metric.severity" "asc" }}
+            {{ if eq (len $alerts) 0 }}
+              <p class="color-positive size-h6">No firing alerts.</p>
+            {{ else }}
+              {{ $last := "" }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="10">
+                {{ range $alerts }}
+                  {{ $sev := .String "metric.severity" }}
+                  {{ if eq $sev "" }}{{ $sev = "unknown" }}{{ end }}
+                  {{ if ne $sev $last }}
+                    <li class="size-h6 color-subdue">{{ $sev }}</li>
+                    {{ $last = $sev }}
+                  {{ end }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.alertname" }}</span>
+                    <span class="size-h6 color-negative">{{ .String "metric.namespace" }}{{ if not (.String "metric.namespace") }}cluster{{ end }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: PVC Usage
+          cache: 1m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'sort_desc(100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes)'
+          template: |
+            {{ $vols := .JSON.Array "data.result" }}
+            {{ if eq (len $vols) 0 }}
+              <p class="color-subdue size-h6">No PVC metrics available.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $vols }}
+                  {{ $pct := .Float "value.1" }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.persistentvolumeclaim" }}</span>
+                    <span class="size-h6 {{ if gt $pct 80.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.1f" $pct }}%</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: CNPG Backups
+          cache: 1m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'time() - (cnpg_collector_last_available_backup_timestamp > 0)'
+          subrequests:
+            failed:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'time() - (cnpg_collector_last_failed_backup_timestamp > 0)'
+          template: |
+            {{ $avail := .JSON.Array "data.result" }}
+            {{ $failed := (.Subrequest "failed").JSON.Array "data.result" }}
+            {{ if and (eq (len $avail) 0) (eq (len $failed) 0) }}
+              <p class="color-subdue size-h6">No CNPG backup metrics available.</p>
+            {{ else }}
+              <ul class="list list-gap-10">
+                {{ if eq (len $avail) 0 }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">Last available backup</span>
+                    <span class="size-h6 color-negative">none</span>
+                  </li>
+                {{ else }}
+                  {{ range $avail }}
+                    {{ $age := .Float "value.1" }}
+                    <li class="flex justify-between align-center">
+                      <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span>
+                      <span class="size-h6 {{ if gt $age 86400.0 }}color-negative{{ else }}color-positive{{ end }}">last backup {{ div $age 86400 | printf "%.1f" }}d ago</span>
+                    </li>
+                  {{ end }}
+                {{ end }}
+                {{ range $failed }}
+                  {{ $age := .Float "value.1" }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.pod" }}</span>
+                    <span class="size-h6 color-subdue">last failure {{ div $age 86400 | printf "%.1f" }}d ago</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: Certificates
+          cache: 5m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'sort((certmanager_certificate_expiration_timestamp_seconds - time()) / 86400)'
+          template: |
+            {{ $certs := .JSON.Array "data.result" }}
+            {{ if eq (len $certs) 0 }}
+              <p class="color-subdue size-h6">No certificate metrics available.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $certs }}
+                  {{ $days := .Float "value.1" }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.name" }}</span>
+                    <span class="size-h6 {{ if lt $days 14.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.1f" $days }}d</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: Failed Jobs
+          cache: 1m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'kube_job_status_failed > 0'
+          template: |
+            {{ $jobs := .JSON.Array "data.result" }}
+            {{ if eq (len $jobs) 0 }}
+              <p class="color-positive size-h6">No failed jobs.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $jobs }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.job_name" }}</span>
+                    <span class="size-h6 color-negative">{{ .Float "value.1" | printf "%.0f" }} failed</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}

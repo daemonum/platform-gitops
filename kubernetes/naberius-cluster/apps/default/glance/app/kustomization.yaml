@@ -27,3 +27,4 @@ configMapGenerator:
       - servers.yml=files/pages/servers.yml
       - kubernetes.yml=files/pages/kubernetes.yml
       - security.yml=files/pages/security.yml
+      - status.yml=files/pages/status.yml
