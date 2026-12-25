@@ -3,20 +3,132 @@
     - size: small
       widgets:
         - type: custom-api
-          title: Proxmox Summary
+          title: Proxmox Cluster
+          title-url: ${PROXMOX_URL}
+          cache: 1m
+          url: ${PROXMOX_URL}/api2/json/cluster/status
+          allow-insecure: true
+          headers:
+            Accept: application/json
+            Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          subrequests:
+            version:
+              url: ${PROXMOX_URL}/api2/json/version
+              allow-insecure: true
+              headers:
+                Accept: application/json
+                Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          template: |
+            {{ $quorate := .JSON.Int "data.#(type==\"cluster\").quorate" }}
+            {{ $online := len (.JSON.Array "data.#(type==\"node\")#|#(online==1)#") }}
+            {{ $total := len (.JSON.Array "data.#(type==\"node\")#") }}
+            <div class="flex justify-between text-center">
+              <div><div class="{{ if eq $quorate 1 }}color-positive{{ else }}color-negative{{ end }} size-h3">{{ if eq $quorate 1 }}YES{{ else }}NO{{ end }}</div><div class="size-h6">QUORUM</div></div>
+              <div><div class="color-highlight size-h3">{{ $online }}/{{ $total }}</div><div class="size-h6">NODES</div></div>
+              <div><div class="color-highlight size-h3">{{ (.Subrequest "version").JSON.String "data.version" }}</div><div class="size-h6">PVE</div></div>
+            </div>
+
+        - type: custom-api
+          title: Proxmox Nodes
           title-url: ${PROXMOX_URL}
           cache: 1m
           url: ${PROXMOX_URL}/api2/json/cluster/resources
+          parameters:
+            type: node
           allow-insecure: true
           headers:
             Accept: application/json
             Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
           template: |
-            <div class="flex justify-between text-center">
-              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"node\")#|#(status==\"online\")#") }}/{{ len (.JSON.Array "data.#(type==\"node\")#") }}</div><div class="size-h6">NODES</div></div>
-              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(template==0)#") }}</div><div class="size-h6">VMS</div></div>
-              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(template==0)#") }}</div><div class="size-h6">LXC</div></div>
-            </div>
+            {{ $nodes := .JSON.Array "data" | sortByString "node" "asc" }}
+            {{ if eq (len $nodes) 0 }}
+              <p class="color-subdue size-h6">No nodes reported.</p>
+            {{ else }}
+              <div class="flex flex-column gap-10">
+                {{ range $nodes }}
+                  {{ $cpu := mul (.Float "cpu") 100 | printf "%.0f" }}
+                  {{ $memPct := 0 }}
+                  {{ if gt (.Float "maxmem") 0.0 }}{{ $memPct = mul (div (.Float "mem") (.Float "maxmem")) 100 | toInt }}{{ end }}
+                  {{ $diskPct := 0 }}
+                  {{ if gt (.Float "maxdisk") 0.0 }}{{ $diskPct = mul (div (.Float "disk") (.Float "maxdisk")) 100 | toInt }}{{ end }}
+                  {{ $up := .Int "uptime" }}
+                  {{ $days := toInt (div (toFloat $up) 86400) }}
+                  {{ $hours := mod (toInt (div (toFloat $up) 3600)) 24 }}
+                  <div style="padding: 12px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                    <div class="flex justify-between align-center margin-bottom-10">
+                      <span class="color-highlight size-h3">{{ .String "node" }}</span>
+                      <span class="size-h6 {{ if eq (.String "status") "online" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                    </div>
+                    <div class="flex justify-between text-center">
+                      <div><div class="color-highlight size-h4">{{ $cpu }}%</div><div class="size-h6">CPU</div></div>
+                      <div><div class="color-highlight size-h4">{{ $memPct }}%</div><div class="size-h6">MEM</div></div>
+                      <div><div class="{{ if gt $diskPct 80 }}color-negative{{ else }}color-highlight{{ end }} size-h4">{{ $diskPct }}%</div><div class="size-h6">DISK</div></div>
+                    </div>
+                    <div class="size-h6 color-subdue margin-top-10">{{ div (.Float "mem") 1073741824 | printf "%.1f" }}/{{ div (.Float "maxmem") 1073741824 | printf "%.1f" }} GiB RAM · {{ div (.Float "disk") 1073741824 | printf "%.1f" }}/{{ div (.Float "maxdisk") 1073741824 | printf "%.1f" }} GiB disk · up {{ $days }}d {{ $hours }}h</div>
+                  </div>
+                {{ end }}
+              </div>
+            {{ end }}
+
+        - type: custom-api
+          title: Proxmox Tasks
+          title-url: ${PROXMOX_URL}
+          cache: 1m
+          url: ${PROXMOX_URL}/api2/json/cluster/tasks
+          parameters:
+            limit: 100
+          allow-insecure: true
+          headers:
+            Accept: application/json
+            Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          subrequests:
+            vzdump:
+              url: ${PROXMOX_URL}/api2/json/cluster/tasks
+              parameters:
+                type: vzdump
+                limit: 10
+              allow-insecure: true
+              headers:
+                Accept: application/json
+                Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          template: |
+            {{ $cutoff := offsetNow "-24h" }}
+            {{ $tasks := .JSON.Array "data" | sortByInt "starttime" "desc" }}
+            <div class="size-h6 color-subdue margin-bottom-10">FAILED (24H)</div>
+            {{ $failed := false }}
+            <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+              {{ range $tasks }}
+                {{ $status := .String "status" }}
+                {{ $start := parseTime "unix" (.String "starttime") }}
+                {{ if and (ne $status "OK") (ne $status "") ($start.After $cutoff) }}
+                  {{ $failed = true }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "type" }}{{ if .String "id" }} {{ .String "id" }}{{ end }} · {{ .String "node" }}</span>
+                    <span class="size-h6 color-negative text-truncate">{{ $status }}</span>
+                  </li>
+                {{ end }}
+              {{ end }}
+            </ul>
+            {{ if not $failed }}
+              <p class="color-positive size-h6 margin-bottom-10">No failed tasks in the last 24 hours.</p>
+            {{ end }}
+            <div class="size-h6 color-subdue margin-top-10 margin-bottom-10">LAST BACKUPS</div>
+            {{ $backups := (.Subrequest "vzdump").JSON.Array "data" | sortByInt "starttime" "desc" }}
+            {{ if eq (len $backups) 0 }}
+              <p class="color-subdue size-h6">No backup tasks found.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range $backups }}
+                  <li class="flex justify-between align-center">
+                    <div>
+                      <div class="color-highlight size-h4 text-truncate">{{ .String "id" }}</div>
+                      <div class="size-h6 color-subdue">{{ .String "node" }} · <span {{ .String "starttime" | parseTime "unix" | toRelativeTime }}></span></div>
+                    </div>
+                    <span class="size-h6 {{ if eq (.String "status") "OK" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
 
     - size: full
       widgets:
@@ -25,6 +137,8 @@
           title-url: ${PROXMOX_URL}
           cache: 1m
           url: ${PROXMOX_URL}/api2/json/cluster/resources
+          parameters:
+            type: vm
           allow-insecure: true
           headers:
             Accept: application/json
@@ -36,18 +150,210 @@
                   {{ $cpu := mul (.Float "cpu") 100 | toInt }}
                   {{ $memory := 0 }}
                   {{ if gt (.Float "maxmem") 0.0 }}{{ $memory = mul (div (.Float "mem") (.Float "maxmem")) 100 | toInt }}{{ end }}
-                  <div style="padding: 14px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                  {{ $up := .Int "uptime" }}
+                  {{ $days := toInt (div (toFloat $up) 86400) }}
+                  {{ $hours := mod (toInt (div (toFloat $up) 3600)) 24 }}
+                  <div style="padding: 14px; border: 1px solid {{ if eq (.String "status") "running" }}rgba(255,255,255,.10){{ else }}rgba(255,80,80,.6){{ end }}; border-radius: 8px; background: {{ if eq (.String "status") "running" }}rgba(255,255,255,.035){{ else }}rgba(255,80,80,.08){{ end }};">
                     <div class="flex justify-between align-center margin-bottom-10">
-                      <span class="color-highlight size-h3">{{ .String "name" }}</span>
-                      <span class="{{ if eq (.String "status") "running" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                      <span class="color-highlight size-h3 text-truncate">{{ .String "name" }}</span>
+                      <span class="size-h6 {{ if eq (.String "status") "running" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
                     </div>
-                    <div class="size-h6 color-subdue margin-bottom-10">{{ .String "type" }} · {{ .String "node" }}</div>
+                    <div class="size-h6 color-subdue margin-bottom-10">{{ .String "type" }} · {{ .String "node" }} · up {{ $days }}d {{ $hours }}h</div>
                     <div class="flex justify-between text-center">
                       <div><div class="color-highlight size-h4">{{ $cpu }}%</div><div class="size-h6">CPU</div></div>
                       <div><div class="color-highlight size-h4">{{ $memory }}%</div><div class="size-h6">RAM</div></div>
-                      <div><div class="color-highlight size-h4">{{ .Int "maxcpu" }}</div><div class="size-h6">CORES</div></div>
+                      <div><div class="color-highlight size-h4">{{ div (.Float "mem") 1073741824 | printf "%.1f" }}/{{ div (.Float "maxmem") 1073741824 | printf "%.1f" }}</div><div class="size-h6">GiB</div></div>
                     </div>
                   </div>
                 {{ end }}
               {{ end }}
             </div>
+
+        - type: custom-api
+          title: Proxmox Storage
+          title-url: ${PROXMOX_URL}
+          cache: 5m
+          url: ${PROXMOX_URL}/api2/json/cluster/resources
+          parameters:
+            type: storage
+          allow-insecure: true
+          headers:
+            Accept: application/json
+            Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          template: |
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+              {{ range .JSON.Array "data" | sortByString "storage" "asc" }}
+                {{ $pct := 0 }}
+                {{ if gt (.Float "maxdisk") 0.0 }}{{ $pct = mul (div (.Float "disk") (.Float "maxdisk")) 100 | toInt }}{{ end }}
+                <div style="padding: 14px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                  <div class="flex justify-between align-center margin-bottom-10">
+                    <span class="color-highlight size-h3 text-truncate">{{ .String "storage" }}</span>
+                    <span class="size-h6 color-subdue">{{ .String "node" }}</span>
+                  </div>
+                  <div class="flex justify-between align-center">
+                    <span class="size-h6 color-subdue">{{ div (.Float "disk") 1073741824 | printf "%.1f" }}/{{ div (.Float "maxdisk") 1073741824 | printf "%.1f" }} GiB</span>
+                    <span class="{{ if gt $pct 80 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ $pct }}%</span>
+                  </div>
+                </div>
+              {{ end }}
+            </div>
+
+        - type: custom-api
+          title: Talos Nodes
+          title-url: https://prometheus.app.local.daemonum.net
+          cache: 1m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'node_uname_info'
+          subrequests:
+            cpu:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: '100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))'
+            mem:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: '100 * (1 - sum by (instance) (node_memory_MemAvailable_bytes) / sum by (instance) (node_memory_MemTotal_bytes))'
+            rootfs:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: '100 * (1 - sum by (instance) (node_filesystem_avail_bytes{mountpoint="/"}) / sum by (instance) (node_filesystem_size_bytes{mountpoint="/"}))'
+            rx:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'sum by (instance) (rate(node_network_receive_bytes_total[5m]))'
+            tx:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'sum by (instance) (rate(node_network_transmit_bytes_total[5m]))'
+            os:
+              url: ${PROMETHEUS_URL}/api/v1/query
+              parameters:
+                query: 'node_os_info'
+          template: |
+            {{ $cpu := .Subrequest "cpu" }}
+            {{ $mem := .Subrequest "mem" }}
+            {{ $rootfs := .Subrequest "rootfs" }}
+            {{ $rx := .Subrequest "rx" }}
+            {{ $tx := .Subrequest "tx" }}
+            {{ $os := .Subrequest "os" }}
+            {{ $nodes := .JSON.Array "data.result" | sortByString "metric.nodename" "asc" }}
+            {{ if eq (len $nodes) 0 }}
+              <p class="color-subdue size-h6">No node metrics available.</p>
+            {{ else }}
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                {{ range $nodes }}
+                  {{ $inst := .String "metric.instance" }}
+                  {{ $sel := concat "data.result.#(metric.instance==\"" $inst "\").value.1" }}
+                  {{ $cpuVal := $cpu.JSON.Float $sel }}
+                  {{ $memVal := $mem.JSON.Float $sel }}
+                  {{ $fsVal := $rootfs.JSON.Float $sel }}
+                  {{ $rxVal := $rx.JSON.Float $sel }}
+                  {{ $txVal := $tx.JSON.Float $sel }}
+                  {{ $osName := $os.JSON.String (concat "data.result.#(metric.instance==\"" $inst "\").metric.pretty_name") }}
+                  <div style="padding: 14px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                    <div class="flex justify-between align-center margin-bottom-10">
+                      <span class="color-highlight size-h3 text-truncate">{{ .String "metric.nodename" }}</span>
+                    </div>
+                    <div class="size-h6 color-subdue margin-bottom-10">{{ if $osName }}{{ $osName }}{{ else }}{{ .String "metric.sysname" }}{{ end }} · {{ .String "metric.release" }}</div>
+                    <div class="flex justify-between text-center">
+                      <div><div class="color-highlight size-h4">{{ printf "%.0f" $cpuVal }}%</div><div class="size-h6">CPU</div></div>
+                      <div><div class="color-highlight size-h4">{{ printf "%.0f" $memVal }}%</div><div class="size-h6">RAM</div></div>
+                      <div><div class="{{ if gt $fsVal 80.0 }}color-negative{{ else }}color-highlight{{ end }} size-h4">{{ printf "%.0f" $fsVal }}%</div><div class="size-h6">ROOT</div></div>
+                    </div>
+                    <div class="flex justify-between text-center margin-top-10">
+                      <div><div class="size-h6 color-highlight">↓ {{ div $rxVal 1024 | printf "%.0f" }} KiB/s</div><div class="size-h6">RX</div></div>
+                      <div><div class="size-h6 color-highlight">↑ {{ div $txVal 1024 | printf "%.0f" }} KiB/s</div><div class="size-h6">TX</div></div>
+                    </div>
+                  </div>
+                {{ end }}
+              </div>
+            {{ end }}
+
+        - type: custom-api
+          title: Technitium DNS
+          title-url: https://dns.app.local.daemonum.net
+          cache: 1m
+          url: ${TECHNITIUM_URL}/api/dashboard/stats/get
+          parameters:
+            type: LastHour
+            utc: "true"
+          headers:
+            Accept: application/json
+            Authorization: Bearer ${TECHNITIUM_TOKEN}
+          subrequests:
+            clients:
+              url: ${TECHNITIUM_URL}/api/dashboard/stats/getTop
+              parameters:
+                type: LastHour
+                statsType: TopClients
+                limit: 5
+              headers:
+                Accept: application/json
+                Authorization: Bearer ${TECHNITIUM_TOKEN}
+            domains:
+              url: ${TECHNITIUM_URL}/api/dashboard/stats/getTop
+              parameters:
+                type: LastHour
+                statsType: TopDomains
+                limit: 5
+              headers:
+                Accept: application/json
+                Authorization: Bearer ${TECHNITIUM_TOKEN}
+            blocked:
+              url: ${TECHNITIUM_URL}/api/dashboard/stats/getTop
+              parameters:
+                type: LastHour
+                statsType: TopBlockedDomains
+                limit: 5
+              headers:
+                Accept: application/json
+                Authorization: Bearer ${TECHNITIUM_TOKEN}
+          template: |
+            {{ if ne (.JSON.String "status") "ok" }}
+              <p class="size-h6 color-negative">Technitium API error: {{ .JSON.String "status" }}</p>
+            {{ else }}
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; text-align: center;">
+                <div><div class="color-highlight size-h3">{{ .JSON.Int "response.stats.totalQueries" | formatNumber }}</div><div class="size-h6">QUERIES</div></div>
+                <div><div class="color-negative size-h3">{{ .JSON.Int "response.stats.totalBlocked" | formatNumber }}</div><div class="size-h6">BLOCKED</div></div>
+                <div><div class="color-highlight size-h3">{{ .JSON.Int "response.stats.totalCached" | formatNumber }}</div><div class="size-h6">CACHED</div></div>
+                <div><div class="color-highlight size-h3">{{ .JSON.Int "response.stats.totalNxDomain" | formatNumber }}</div><div class="size-h6">NXDOMAIN</div></div>
+                <div><div class="{{ if gt (.JSON.Int "response.stats.totalServerFailure") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ .JSON.Int "response.stats.totalServerFailure" | formatNumber }}</div><div class="size-h6">FAILURES</div></div>
+                <div><div class="color-highlight size-h3">{{ .JSON.Int "response.stats.totalClients" | formatNumber }}</div><div class="size-h6">CLIENTS</div></div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;" class="margin-top-10">
+                <div>
+                  <div class="size-h6 color-subdue margin-bottom-10">TOP CLIENTS</div>
+                  <ul class="list list-gap-10">
+                    {{ range (.Subrequest "clients").JSON.Array "response.topClients" }}
+                      <li class="flex justify-between">
+                        <span class="color-highlight text-truncate">{{ .String "name" }}</span>
+                        <span class="size-h6">{{ .Int "hits" | formatNumber }}</span>
+                      </li>
+                    {{ end }}
+                  </ul>
+                </div>
+                <div>
+                  <div class="size-h6 color-subdue margin-bottom-10">TOP DOMAINS</div>
+                  <ul class="list list-gap-10">
+                    {{ range (.Subrequest "domains").JSON.Array "response.topDomains" }}
+                      <li class="flex justify-between">
+                        <span class="color-highlight text-truncate">{{ .String "name" }}</span>
+                        <span class="size-h6">{{ .Int "hits" | formatNumber }}</span>
+                      </li>
+                    {{ end }}
+                  </ul>
+                </div>
+                <div>
+                  <div class="size-h6 color-subdue margin-bottom-10">TOP BLOCKED</div>
+                  <ul class="list list-gap-10">
+                    {{ range (.Subrequest "blocked").JSON.Array "response.topBlockedDomains" }}
+                      <li class="flex justify-between">
+                        <span class="color-highlight text-truncate">{{ .String "name" }}</span>
+                        <span class="size-h6 color-negative">{{ .Int "hits" | formatNumber }}</span>
+                      </li>
+                    {{ end }}
+                  </ul>
+                </div>
+              </div>
+            {{ end }}

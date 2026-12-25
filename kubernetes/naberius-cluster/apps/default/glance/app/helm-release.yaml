@@ -41,6 +41,7 @@ spec:
               PROWLARR_URL: http://prowlarr.download.svc.cluster.local:9696
               SABNZBD_URL: http://sabnzbd.download.svc.cluster.local:8080
               PROMETHEUS_URL: http://prometheus-operated.monitoring-system.svc.cluster.local:9090
+              TECHNITIUM_URL: http://technitium.network-system.svc.cluster.local:5380
             envFrom:
               - secretRef:
                   name: glance
