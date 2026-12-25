@@ -4,11 +4,255 @@
   columns:
     - size: full
       widgets:
-        # Placeholder: Authentik/Technitium/Infisical API widgets land here next.
-        - type: monitor
-          cache: 2m
-          title: Security
-          sites:
-            - { title: Authentik, url: "https://auth.app.local.daemonum.net", icon: "si:authentik" }
-            - { title: Infisical, url: "https://infisical.app.local.daemonum.net", icon: "si:infisical" }
-            - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net", icon: "si:technitium" }
+        - type: custom-api
+          title: Kyverno Policy Results
+          cache: 1m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'sort_desc(sum by (policy_name) (kyverno_policy_results_total{rule_result="fail"}))'
+          template: |
+            {{ $fails := .JSON.Array "data.result" }}
+            {{ if eq (len $fails) 0 }}
+              <p class="color-positive size-h6">No failing policy results.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $fails }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.policy_name" }}</span>
+                    <span class="size-h6 color-negative">{{ .Float "value.1" | printf "%.0f" }} failed</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: Authentik Failed Logins
+          title-url: https://auth.app.local.daemonum.net
+          cache: 1m
+          url: ${AUTHENTIK_URL}/api/v3/events/events/
+          parameters:
+            action: login_failed
+            ordering: -created
+            page_size: 10
+          headers:
+            Accept: application/json
+            Authorization: Bearer ${AUTHENTIK_TOKEN}
+          template: |
+            {{ if ne .Response.StatusCode 200 }}
+              <p class="color-negative size-h6">Authentik API error (HTTP {{ .Response.StatusCode }})</p>
+            {{ else }}
+              {{ $events := .JSON.Array "results" }}
+              {{ $total := .JSON.Int "pagination.count" }}
+              {{ if not (.JSON.Exists "pagination.count") }}{{ $total = len $events }}{{ end }}
+              <div class="flex justify-between text-center margin-bottom-10">
+                <div><div class="{{ if gt $total 0 }}color-negative{{ else }}color-positive{{ end }} size-h3">{{ $total }}</div><div class="size-h6">TOTAL FAILED LOGINS</div></div>
+                <div><div class="color-highlight size-h3">{{ len $events }}</div><div class="size-h6">RECENT</div></div>
+              </div>
+              {{ if eq (len $events) 0 }}
+                <p class="color-positive size-h6">No failed logins.</p>
+              {{ else }}
+                <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                  {{ range $events }}
+                    {{ $user := "unknown" }}
+                    {{ if .String "user.username" }}{{ $user = .String "user.username" }}{{ else if .String "context.username" }}{{ $user = .String "context.username" }}{{ end }}
+                    {{ $ip := .String "client_ip" }}
+                    <li class="flex justify-between align-center">
+                      <span class="color-highlight text-truncate">{{ $user }}</span>
+                      <span class="size-h6 color-subdue">{{ if $ip }}{{ $ip }} · {{ end }}{{ if .String "created" }}<span {{ .String "created" | parseTime "rfc3339" | toRelativeTime }}></span>{{ else }}unknown time{{ end }}</span>
+                    </li>
+                  {{ end }}
+                </ul>
+              {{ end }}
+            {{ end }}
+
+        - type: custom-api
+          title: Certificates Expiring Soonest
+          cache: 5m
+          url: ${PROMETHEUS_URL}/api/v1/query
+          parameters:
+            query: 'sort((certmanager_certificate_expiration_timestamp_seconds - time()) / 86400)'
+          template: |
+            {{ $certs := .JSON.Array "data.result" }}
+            {{ if eq (len $certs) 0 }}
+              <p class="color-subdue size-h6">No certificate metrics available.</p>
+            {{ else }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="8">
+                {{ range $certs }}
+                  {{ $days := .Float "value.1" }}
+                  <li class="flex justify-between align-center">
+                    <span class="color-highlight text-truncate">{{ .String "metric.namespace" }}/{{ .String "metric.name" }}</span>
+                    <span class="size-h6 {{ if lt $days 14.0 }}color-negative{{ else }}color-highlight{{ end }}">{{ printf "%.1f" $days }}d</span>
+                  </li>
+                {{ end }}
+              </ul>
+            {{ end }}
+
+        - type: custom-api
+          title: GitHub Secret Scanning
+          title-url: https://github.com/daemonum
+          cache: 5m
+          url: https://api.github.com/repos/daemonum/platform-gitops/secret-scanning/alerts
+          parameters:
+            state: open
+          headers:
+            Accept: application/vnd.github+json
+            Authorization: Bearer ${GITHUB_TOKEN}
+          subrequests:
+            terraform-proxmox:
+              url: https://api.github.com/repos/daemonum/terraform-proxmox/secret-scanning/alerts
+              parameters: { state: open }
+              headers:
+                Accept: application/vnd.github+json
+                Authorization: Bearer ${GITHUB_TOKEN}
+            terraform-azure:
+              url: https://api.github.com/repos/daemonum/terraform-azure/secret-scanning/alerts
+              parameters: { state: open }
+              headers:
+                Accept: application/vnd.github+json
+                Authorization: Bearer ${GITHUB_TOKEN}
+            packer-proxmox:
+              url: https://api.github.com/repos/daemonum/packer-proxmox/secret-scanning/alerts
+              parameters: { state: open }
+              headers:
+                Accept: application/vnd.github+json
+                Authorization: Bearer ${GITHUB_TOKEN}
+            platform-dotfiles:
+              url: https://api.github.com/repos/daemonum/platform-dotfiles/secret-scanning/alerts
+              parameters: { state: open }
+              headers:
+                Accept: application/vnd.github+json
+                Authorization: Bearer ${GITHUB_TOKEN}
+            foundry-vtt-mcp:
+              url: https://api.github.com/repos/daemonum/foundry-vtt-mcp/secret-scanning/alerts
+              parameters: { state: open }
+              headers:
+                Accept: application/vnd.github+json
+                Authorization: Bearer ${GITHUB_TOKEN}
+          template: |
+            {{ $pg := .JSON.Array "" }}
+            {{ $tp := (.Subrequest "terraform-proxmox").JSON.Array "" }}
+            {{ $ta := (.Subrequest "terraform-azure").JSON.Array "" }}
+            {{ $pp := (.Subrequest "packer-proxmox").JSON.Array "" }}
+            {{ $pd := (.Subrequest "platform-dotfiles").JSON.Array "" }}
+            {{ $fm := (.Subrequest "foundry-vtt-mcp").JSON.Array "" }}
+            <ul class="list list-gap-10">
+              <li>
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">platform-gitops</span>
+                  {{ if eq .Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $pg) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $pg }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ .Response.StatusCode }}{{ if eq .Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq .Response.StatusCode 200) (gt (len $pg) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $pg }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+              <li>
+                {{ $r := .Subrequest "terraform-proxmox" }}
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">terraform-proxmox</span>
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $tp) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $tp }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ $r.Response.StatusCode }}{{ if eq $r.Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq $r.Response.StatusCode 200) (gt (len $tp) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $tp }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+              <li>
+                {{ $r = .Subrequest "terraform-azure" }}
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">terraform-azure</span>
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $ta) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $ta }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ $r.Response.StatusCode }}{{ if eq $r.Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq $r.Response.StatusCode 200) (gt (len $ta) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $ta }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+              <li>
+                {{ $r = .Subrequest "packer-proxmox" }}
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">packer-proxmox</span>
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $pp) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $pp }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ $r.Response.StatusCode }}{{ if eq $r.Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq $r.Response.StatusCode 200) (gt (len $pp) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $pp }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+              <li>
+                {{ $r = .Subrequest "platform-dotfiles" }}
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">platform-dotfiles</span>
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $pd) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $pd }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ $r.Response.StatusCode }}{{ if eq $r.Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq $r.Response.StatusCode 200) (gt (len $pd) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $pd }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+              <li>
+                {{ $r = .Subrequest "foundry-vtt-mcp" }}
+                <div class="flex justify-between align-center">
+                  <span class="color-highlight">foundry-vtt-mcp</span>
+                  {{ if eq $r.Response.StatusCode 200 }}
+                    <span class="size-h6 {{ if gt (len $fm) 0 }}color-negative{{ else }}color-positive{{ end }}">{{ len $fm }} open</span>
+                  {{ else }}
+                    <span class="size-h6 color-negative">HTTP {{ $r.Response.StatusCode }}{{ if eq $r.Response.StatusCode 404 }} · scanning off{{ end }}</span>
+                  {{ end }}
+                </div>
+                {{ if and (eq $r.Response.StatusCode 200) (gt (len $fm) 0) }}
+                  <ul class="list list-gap-10">
+                    {{ range $fm }}
+                      <li><a class="color-highlight size-h6" href="{{ .String "html_url" }}">{{ .String "secret_type_display_name" }}</a></li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              </li>
+            </ul>
+
+        - type: rss
+          title: Security News
+          cache: 15m
+          style: detailed-list
+          limit: 12
+          collapse-after: 4
+          feeds:
+            - { url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", title: CISA Advisories }
+            - { url: "https://www.cisa.gov/news.xml", title: CISA News }
+            - { url: "https://feeds.feedburner.com/TheHackersNews", title: The Hacker News }
+            - { url: "https://www.bleepingcomputer.com/feed/", title: BleepingComputer }
