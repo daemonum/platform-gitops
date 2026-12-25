@@ -1,0 +1,145 @@
+- name: Home
+  columns:
+    - size: small
+      widgets:
+        - type: clock
+          hour-format: 12h
+          timezones:
+            - timezone: America/Chicago
+              label: Home
+            - timezone: UTC
+              label: UTC
+
+        - type: calendar
+
+        - type: weather
+          location: Lombard, Illinois, United States
+          units: imperial
+          hour-format: 12h
+
+        - type: bookmarks
+          groups:
+            - title: Media
+              links:
+                - { title: Plex, url: "${PLEX_URL}/web" }
+                - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net" }
+                - { title: Radarr, url: "https://radarr.app.local.daemonum.net" }
+                - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net" }
+                - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net" }
+                - { title: Profilarr, url: "https://profilarr.app.local.daemonum.net" }
+            - title: Infrastructure
+              links:
+                - { title: Proxmox, url: "${PROXMOX_URL}" }
+                - { title: Flux, url: "https://flux.app.local.daemonum.net" }
+                - { title: Headlamp, url: "https://headlamp.app.local.daemonum.net" }
+                - { title: Hubble, url: "https://hubble.app.local.daemonum.net" }
+                - { title: Alertmanager, url: "https://alertmanager.app.local.daemonum.net" }
+                - { title: Grafana, url: "https://grafana.app.local.daemonum.net" }
+                - { title: Prometheus, url: "https://prometheus.app.local.daemonum.net" }
+                - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net" }
+                - { title: Authentik, url: "https://auth.app.local.daemonum.net" }
+                - { title: Infisical, url: "https://infisical.app.local.daemonum.net" }
+                - { title: Foundry, url: "https://foundry.daemonum.net" }
+            - title: Development
+              links:
+                - { title: GitHub, url: "https://github.com/daemonum" }
+                - { title: GitOps, url: "https://github.com/daemonum/platform-gitops" }
+                - { title: Terraform Proxmox, url: "https://github.com/daemonum/terraform-proxmox" }
+                - { title: Terraform Azure, url: "https://github.com/daemonum/terraform-azure" }
+            - title: Docs
+              links:
+                - { title: Kubernetes, url: "https://kubernetes.io/docs/" }
+                - { title: Talos, url: "https://www.talos.dev/latest/" }
+                - { title: Flux, url: "https://fluxcd.io/flux/" }
+                - { title: Cilium, url: "https://docs.cilium.io/" }
+                - { title: Infisical, url: "https://infisical.com/docs" }
+
+    - size: full
+      widgets:
+        - type: search
+          search-engine: duckduckgo
+          autofocus: true
+          bangs:
+            - title: GitHub
+              shortcut: "!gh"
+              url: https://github.com/search?q={QUERY}
+            - title: Kubernetes
+              shortcut: "!k8s"
+              url: https://kubernetes.io/search/?q={QUERY}
+
+        - type: hacker-news
+          limit: 15
+          collapse-after: 5
+
+        - type: reddit
+          subreddit: homelab
+          limit: 10
+          collapse-after: 5
+
+        - type: reddit
+          subreddit: selfhosted
+          limit: 10
+          collapse-after: 5
+
+        - type: reddit
+          subreddit: kubernetes
+          limit: 10
+          collapse-after: 5
+
+        - type: rss
+          title: Infrastructure News
+          style: detailed-list
+          limit: 12
+          collapse-after: 4
+          feeds:
+            - { url: "https://selfh.st/rss/", title: selfh.st }
+            - { url: "https://kubernetes.io/feed.xml", title: Kubernetes }
+            - { url: "https://www.cncf.io/feed/", title: CNCF }
+            - { url: "https://www.siderolabs.com/feed", title: Sidero Labs }
+
+    - size: small
+      widgets:
+        - type: repository
+          repository: daemonum/platform-gitops
+          token: ${GITHUB_TOKEN}
+          pull-requests-limit: 5
+          issues-limit: 3
+          commits-limit: 3
+
+        - type: repository
+          repository: daemonum/terraform-proxmox
+          token: ${GITHUB_TOKEN}
+          pull-requests-limit: 5
+          issues-limit: 3
+          commits-limit: 3
+
+        - type: repository
+          repository: daemonum/terraform-azure
+          token: ${GITHUB_TOKEN}
+          pull-requests-limit: 5
+          issues-limit: 3
+          commits-limit: 3
+
+        - type: custom-api
+          title: Open Pull Requests
+          title-url: https://github.com/pulls
+          cache: 5m
+          url: https://api.github.com/search/issues?q=is:pr+is:open+user:daemonum
+          headers:
+            Accept: application/vnd.github+json
+            Authorization: Bearer ${GITHUB_TOKEN}
+          template: |
+            <div class="color-highlight size-h3 margin-bottom-10">{{ .JSON.Int "total_count" }} <span class="size-h6 color-subdue">OPEN</span></div>
+            <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+              {{ range .JSON.Array "items" }}
+                <li><a class="size-h4 color-highlight block text-truncate" href="{{ .String "html_url" }}">{{ .String "title" }}</a></li>
+              {{ end }}
+            </ul>
+
+        # - type: videos
+        #   title: YouTube
+        #   style: grid
+        #   channels:
+        #     - UCChannelId
+        #   limit: 9
+        #   collapse-after: 6

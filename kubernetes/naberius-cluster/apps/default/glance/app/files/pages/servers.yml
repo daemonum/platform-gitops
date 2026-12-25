@@ -1,0 +1,53 @@
+- name: Servers
+  columns:
+    - size: small
+      widgets:
+        - type: custom-api
+          title: Proxmox Summary
+          title-url: ${PROXMOX_URL}
+          cache: 1m
+          url: ${PROXMOX_URL}/api2/json/cluster/resources
+          allow-insecure: true
+          headers:
+            Accept: application/json
+            Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          template: |
+            <div class="flex justify-between text-center">
+              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"node\")#|#(status==\"online\")#") }}/{{ len (.JSON.Array "data.#(type==\"node\")#") }}</div><div class="size-h6">NODES</div></div>
+              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"qemu\")#|#(template==0)#") }}</div><div class="size-h6">VMS</div></div>
+              <div><div class="color-highlight size-h3">{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(status==\"running\")#|#(template==0)#") }}/{{ len (.JSON.Array "data.#(type==\"lxc\")#|#(template==0)#") }}</div><div class="size-h6">LXC</div></div>
+            </div>
+
+    - size: full
+      widgets:
+        - type: custom-api
+          title: Virtual Servers
+          title-url: ${PROXMOX_URL}
+          cache: 1m
+          url: ${PROXMOX_URL}/api2/json/cluster/resources
+          allow-insecure: true
+          headers:
+            Accept: application/json
+            Authorization: PVEAPIToken=${PROXMOX_TOKEN_ID}=${PROXMOX_TOKEN_SECRET}
+          template: |
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+              {{ range .JSON.Array "data" | sortByString "name" "asc" }}
+                {{ if and (or (eq (.String "type") "qemu") (eq (.String "type") "lxc")) (eq (.Int "template") 0) }}
+                  {{ $cpu := mul (.Float "cpu") 100 | toInt }}
+                  {{ $memory := 0 }}
+                  {{ if gt (.Float "maxmem") 0.0 }}{{ $memory = mul (div (.Float "mem") (.Float "maxmem")) 100 | toInt }}{{ end }}
+                  <div style="padding: 14px; border: 1px solid rgba(255,255,255,.10); border-radius: 8px; background: rgba(255,255,255,.035);">
+                    <div class="flex justify-between align-center margin-bottom-10">
+                      <span class="color-highlight size-h3">{{ .String "name" }}</span>
+                      <span class="{{ if eq (.String "status") "running" }}color-positive{{ else }}color-negative{{ end }}">{{ .String "status" }}</span>
+                    </div>
+                    <div class="size-h6 color-subdue margin-bottom-10">{{ .String "type" }} · {{ .String "node" }}</div>
+                    <div class="flex justify-between text-center">
+                      <div><div class="color-highlight size-h4">{{ $cpu }}%</div><div class="size-h6">CPU</div></div>
+                      <div><div class="color-highlight size-h4">{{ $memory }}%</div><div class="size-h6">RAM</div></div>
+                      <div><div class="color-highlight size-h4">{{ .Int "maxcpu" }}</div><div class="size-h6">CORES</div></div>
+                    </div>
+                  </div>
+                {{ end }}
+              {{ end }}
+            </div>

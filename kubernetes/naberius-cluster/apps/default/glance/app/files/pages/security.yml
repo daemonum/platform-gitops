@@ -1,0 +1,12 @@
+- name: Security
+  columns:
+    - size: full
+      widgets:
+        # Placeholder: Authentik/Technitium/Infisical API widgets land here next.
+        - type: monitor
+          cache: 2m
+          title: Security
+          sites:
+            - { title: Authentik, url: "https://auth.app.local.daemonum.net", icon: "si:authentik" }
+            - { title: Infisical, url: "https://infisical.app.local.daemonum.net", icon: "si:infisical" }
+            - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net", icon: "si:technitium" }

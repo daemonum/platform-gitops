@@ -1,0 +1,146 @@
+- name: Services
+  columns:
+    - size: small
+      widgets:
+        - type: monitor
+          cache: 2m
+          title: Applications
+          sites:
+            - { title: Plex, url: "${PLEX_URL}", icon: "si:plex" }
+            - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net", icon: "si:sonarr" }
+            - { title: Radarr, url: "https://radarr.app.local.daemonum.net", icon: "si:radarr" }
+            - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net", icon: "si:prowlarr" }
+            - { title: Profilarr, url: "https://profilarr.app.local.daemonum.net", icon: "si:profilarr" }
+            - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net", icon: "si:sabnzbd" }
+            - { title: Authentik, url: "https://auth.app.local.daemonum.net", icon: "si:authentik" }
+            - { title: Infisical, url: "https://infisical.app.local.daemonum.net", icon: "si:infisical" }
+            - { title: Technitium DNS, url: "https://dns.app.local.daemonum.net", icon: "si:technitium" }
+            - { title: Flux, url: "https://flux.app.local.daemonum.net", icon: "si:flux" }
+            - { title: Headlamp, url: "https://headlamp.app.local.daemonum.net", icon: "si:kubernetes" }
+            - { title: Grafana, url: "https://grafana.app.local.daemonum.net", icon: "si:grafana" }
+            - { title: Prometheus, url: "https://prometheus.app.local.daemonum.net", icon: "si:prometheus" }
+            - { title: Alertmanager, url: "https://alertmanager.app.local.daemonum.net", icon: "si:prometheus" }
+            - { title: Hubble, url: "https://hubble.app.local.daemonum.net", icon: "si:cilium" }
+
+        - type: custom-api
+          title: SABnzbd
+          title-url: https://sabnzbd.app.local.daemonum.net
+          cache: 30s
+          url: ${SABNZBD_URL}/api
+          parameters:
+            output: json
+            apikey: ${SABNZBD_API_KEY}
+            mode: queue
+          headers: { Accept: application/json }
+          template: |
+            <div class="flex justify-between text-center">
+              <div><div class="color-highlight size-h3">{{ if eq (.JSON.String "queue.status") "Downloading" }}{{ .JSON.String "queue.speed" }}B/s{{ else }}Paused{{ end }}</div><div class="size-h6">SPEED</div></div>
+              <div><div class="color-highlight size-h3">{{ .JSON.Int "queue.noofslots" }}</div><div class="size-h6">QUEUED</div></div>
+            </div>
+            <div class="text-center margin-top-10 color-subdue">{{ .JSON.String "queue.timeleft" }} remaining · {{ .JSON.Float "queue.mb" | printf "%.1f" }} MB</div>
+
+    - size: full
+      widgets:
+        - type: custom-api
+          title: Plex — Now Playing
+          title-url: ${PLEX_URL}/web
+          cache: 5s
+          url: ${PLEX_URL}/status/sessions
+          headers:
+            Accept: application/json
+            X-Plex-Token: ${PLEX_TOKEN}
+          template: |
+            {{ $sessions := .JSON.Array "MediaContainer.Metadata" }}
+            {{ if eq (len $sessions) 0 }}
+              <p class="color-subdue">Nothing is playing right now.</p>
+            {{ else }}
+              <div class="flex flex-column gap-10">
+                {{ range $sessions }}
+                  <div class="flex justify-between align-center">
+                    <div>
+                      <div class="size-h3 color-highlight">{{ if .String "grandparentTitle" }}{{ .String "grandparentTitle" }} — {{ end }}{{ .String "title" }}</div>
+                      <div class="size-h6 color-subdue">{{ .String "User.title" }} · {{ .String "Player.title" }}</div>
+                    </div>
+                    <span class="size-h6">{{ .String "Player.state" }}</span>
+                  </div>
+                {{ end }}
+              </div>
+            {{ end }}
+
+        - type: split-column
+          widgets:
+            - type: custom-api
+              title: Sonarr
+              title-url: https://sonarr.app.local.daemonum.net
+              cache: 30s
+              url: ${SONARR_URL}/api/v3/series
+              parameters: { apikey: "${SONARR_API_KEY}" }
+              subrequests:
+                missing:
+                  url: ${SONARR_URL}/api/v3/wanted/missing
+                  parameters: { apikey: "${SONARR_API_KEY}" }
+                queue:
+                  url: ${SONARR_URL}/api/v3/queue
+                  parameters: { apikey: "${SONARR_API_KEY}" }
+              template: |
+                <div class="flex justify-between text-center">
+                  <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">SERIES</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                </div>
+
+            - type: custom-api
+              title: Radarr
+              title-url: https://radarr.app.local.daemonum.net
+              cache: 30s
+              url: ${RADARR_URL}/api/v3/movie
+              parameters: { apikey: "${RADARR_API_KEY}" }
+              subrequests:
+                missing:
+                  url: ${RADARR_URL}/api/v3/wanted/missing
+                  parameters: { apikey: "${RADARR_API_KEY}" }
+                queue:
+                  url: ${RADARR_URL}/api/v3/queue
+                  parameters: { apikey: "${RADARR_API_KEY}" }
+              template: |
+                <div class="flex justify-between text-center">
+                  <div><div class="color-highlight size-h3">{{ len (.JSON.Array "") }}</div><div class="size-h6">MOVIES</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "missing").JSON.Int "totalRecords" }}</div><div class="size-h6">MISSING</div></div>
+                  <div><div class="color-highlight size-h3">{{ (.Subrequest "queue").JSON.Int "totalRecords" }}</div><div class="size-h6">QUEUED</div></div>
+                </div>
+
+        - type: custom-api
+          title: Prowlarr Indexers
+          title-url: https://prowlarr.app.local.daemonum.net
+          cache: 1m
+          url: ${PROWLARR_URL}/api/v1/indexer
+          headers:
+            Accept: application/json
+            X-Api-Key: ${PROWLARR_API_KEY}
+          template: |
+            {{ $indexers := .JSON.Array "" }}
+            <div class="flex justify-between text-center margin-bottom-10">
+              <div><div class="color-highlight size-h3">{{ len $indexers }}</div><div class="size-h6">INDEXERS</div></div>
+              <div><div class="color-positive size-h3">{{ len (.JSON.Array "#(enable==true)#") }}</div><div class="size-h6">ENABLED</div></div>
+            </div>
+            <ul class="list list-gap-10 collapsible-container" data-collapse-after="6">
+              {{ range $indexers }}
+                <li class="flex justify-between"><span class="color-highlight">{{ .String "name" }}</span><span class="{{ if .Bool "enable" }}color-positive{{ else }}color-negative{{ end }}">{{ if .Bool "enable" }}enabled{{ else }}disabled{{ end }}</span></li>
+              {{ end }}
+            </ul>
+
+    - size: small
+      widgets:
+        - type: bookmarks
+          groups:
+            - title: Media
+              links:
+                - { title: Plex, url: "${PLEX_URL}/web" }
+                - { title: Sonarr, url: "https://sonarr.app.local.daemonum.net" }
+                - { title: Radarr, url: "https://radarr.app.local.daemonum.net" }
+                - { title: Prowlarr, url: "https://prowlarr.app.local.daemonum.net" }
+                - { title: SABnzbd, url: "https://sabnzbd.app.local.daemonum.net" }
+
+        - type: releases
+          cache: 4h
+          repositories: [Sonarr/Sonarr, Radarr/Radarr, Prowlarr/Prowlarr, glanceapp/glance]

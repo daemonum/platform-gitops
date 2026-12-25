@@ -86,7 +86,11 @@ spec:
       config:
         type: configMap
         name: glance-config
-        globalMounts: [{ path: /app/config/glance.yml, subPath: config.yml }]
+        globalMounts: [{ path: /app/config/glance.yml, subPath: glance.yml }]
+      pages:
+        type: configMap
+        name: glance-pages
+        globalMounts: [{ path: /app/config/pages }]
       assets:
         type: emptyDir
         globalMounts: [{ path: /app/assets }]
